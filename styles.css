@@ -242,8 +242,13 @@ body {
   justify-content: space-between;
 }
 
-.reading-window {
+.workspace-scroll {
   min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.workspace-scroll:focus-visible {
+  outline-offset: -2px;
 }
 
 .reading-placeholder {
@@ -292,6 +297,10 @@ body {
 
 .reader-note:empty {
   margin: 0;
+}
+
+.panel .catalogue-empty {
+  font-size: 0.9375rem;
 }
 
 .manual-copy {
@@ -367,11 +376,51 @@ body {
   box-shadow: 0 0 0.45rem #efcc8360;
 }
 
-@media (min-width: 48.01rem) and (min-height: 36rem) {
-  .reading-window {
-    max-block-size: clamp(14rem, calc(100svh - 19rem), 42rem);
+.workspace-enabled .masthead {
+  position: static;
+}
+
+/* Short or narrow viewports use normal document scrolling. */
+@media (min-width: 56rem) and (min-height: 42rem) {
+  body.workspace-enabled {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    block-size: 100dvh;
+    min-block-size: 0;
+  }
+
+  .workspace-enabled .content {
+    padding-block: var(--gap);
+  }
+
+  .opening-grid,
+  .context-rail,
+  .reader,
+  .selection-panel {
+    min-block-size: 0;
+  }
+
+  .opening-grid {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .context-rail {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .selection-panel {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .workspace-scroll {
     overflow: auto;
+    overscroll-behavior: contain;
     scrollbar-gutter: stable;
+  }
+
+  .reader-tools {
+    flex: none;
   }
 }
 
