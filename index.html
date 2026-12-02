@@ -6,13 +6,14 @@
   <meta name="description" content="Symbolic Intelligence explores cognition, symbolic meaning, and the relationship between human and artificial intelligence.">
   <title>Symbolic Intelligence</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="reading.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="masthead">
     <div class="site-width">
       <a class="identity" href="index.html">
-        <img class="orbital-mark" src="assets/cora-orbital.png" width="256" height="256" alt="">
+        <img class="orbital-mark" src="assets/cora-orbital.png" width="1254" height="1254" alt="">
         <span>
           <span class="site-name"><span>Symbolic</span> Intelligence</span>
           <span class="site-subtitle">THE CORA PROJECT</span>
@@ -32,10 +33,30 @@
 
   <main class="site-width content" id="main" tabindex="-1">
     <div class="opening-grid">
-      <section class="panel introduction" aria-labelledby="intro-title">
-        <h1 id="intro-title">Symbolic Intelligence</h1>
-        <p>The Symbolic Intelligence project explores cognition as a dynamic field of meaning, perception, and relational structure. It examines how thought emerges, stabilizes, and transforms through interaction between mind, world, and symbol.</p>
-        <p>Bringing together philosophy, cognitive theory, and human–AI interaction, this work investigates how intelligence takes form and extends across both human and artificial systems.</p>
+      <section class="panel introduction reader" aria-labelledby="reading-title">
+        <article class="reading-window" tabindex="0" aria-labelledby="reading-title">
+          <h1 id="reading-title">Symbolic Intelligence</h1>
+          <div id="reading-body">
+            <p>The Symbolic Intelligence project explores cognition as a dynamic field of meaning, perception, and relational structure. It examines how thought emerges, stabilizes, and transforms through interaction between mind, world, and symbol.</p>
+            <p>Bringing together philosophy, cognitive theory, and human–AI interaction, this work investigates how intelligence takes form and extends across both human and artificial systems.</p>
+          </div>
+        </article>
+        <p id="reading-announcement" class="visually-hidden" role="status"></p>
+        <div class="reader-tools" hidden>
+          <div class="reader-actions" role="group" aria-label="Reading actions">
+            <button type="button" id="like-reading" aria-pressed="false" aria-describedby="like-note">Like</button>
+            <button type="button" id="share-reading">Share</button>
+            <button type="button" id="copy-reading">Copy Link</button>
+            <a id="facebook-reading" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer" aria-describedby="facebook-note">Share to Facebook</a>
+          </div>
+          <p id="like-note" class="reader-note">Likes are local to this page visit and reset on reload.</p>
+          <span id="facebook-note" class="visually-hidden">Opens in a new tab.</span>
+          <p id="share-status" class="reader-note" role="status"></p>
+          <div class="manual-copy" hidden>
+            <label for="reading-url">Link to this selection</label>
+            <input id="reading-url" type="url" readonly>
+          </div>
+        </div>
       </section>
 
       <aside class="context-rail" aria-label="Research context">
@@ -46,12 +67,14 @@
         </section>
         <section class="panel context-panel" aria-labelledby="ways-title">
           <h2 id="ways-title">Ways of knowing</h2>
-          <ul class="topic-list" aria-label="Areas of inquiry" role="list">
-            <li>Philosophy</li>
-            <li>Cognitive theory</li>
-            <li>Human–AI interaction</li>
-            <li>Symbolic meaning</li>
-            <li>Relational cognition</li>
+          <noscript><p>Enable JavaScript to switch reading subjects.</p></noscript>
+          <ul class="topic-list" aria-label="Reading selections" role="list" hidden>
+            <li><a href="#symbolic-intelligence" aria-current="true">Symbolic Intelligence</a></li>
+            <li><a href="#philosophy">Philosophy</a></li>
+            <li><a href="#cognitive-theory">Cognitive Theory</a></li>
+            <li><a href="#human-ai-interaction">Human–AI Interaction</a></li>
+            <li><a href="#symbolic-meaning">Symbolic Meaning</a></li>
+            <li><a href="#relational-cognition">Relational Cognition</a></li>
           </ul>
         </section>
       </aside>
