@@ -44,8 +44,16 @@ body {
   backdrop-filter: blur(16px);
 }
 
+.masthead > .site-width {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .identity {
   display: inline-flex;
+  grid-area: 1 / 1;
+  justify-self: start;
+  z-index: 1;
   align-items: center;
   gap: clamp(0.55rem, 1.6vw, 1rem);
   margin-block: 0.6rem 0.4rem;
@@ -80,28 +88,22 @@ body {
   color: var(--gold);
 }
 
-.site-subtitle,
-.panel-label {
-  color: var(--gold);
-  font: 650 0.8125rem / 1.4 var(--sans);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
 .site-subtitle {
   margin-block-start: 0.35rem;
   color: var(--cyan);
-  font-size: 0.6875rem;
+  font: 650 0.6875rem / 1.4 var(--sans);
   letter-spacing: 0.23em;
+  text-transform: uppercase;
 }
 
 .horizon {
-  height: clamp(2.1rem, 5vw, 4rem);
+  grid-area: 1 / 1;
+  pointer-events: none;
   border-block-end: 1px solid #305863;
   background:
-    linear-gradient(90deg, #050f16 0%, transparent 18%, transparent 85%, #050f16 100%),
-    linear-gradient(180deg, #050f1650, transparent 45%, #050f167a),
-    #081620 url("assets/cora-horizon.jpg") center 48% / cover no-repeat;
+    linear-gradient(90deg, #050f16 4%, #050f16ea 26%, #050f16ac 45%, #050f1626 65%, transparent 84%, #050f1699),
+    linear-gradient(180deg, #050f163b, transparent 60%, #050f164d),
+    #050f16 url("assets/cora-horizon.jpg") right 47% / max(92%, 39rem) auto no-repeat;
 }
 
 .site-nav ul {
@@ -169,6 +171,10 @@ body {
   gap: var(--gap);
 }
 
+.context-rail {
+  align-content: start;
+}
+
 .content {
   padding-block: clamp(1rem, 3vw, 2.25rem) clamp(2.5rem, 6vw, 5rem);
 }
@@ -220,6 +226,7 @@ body {
 }
 
 .orientation {
+  padding-block: clamp(0.75rem, 1.4vw, 1.05rem);
   border-color: #6c5b3d;
   background: radial-gradient(ellipse at 100% 0%, #333025, transparent 85%), #131e24;
   box-shadow: inset 2px 0 0 #bb9552;
@@ -229,12 +236,8 @@ body {
   color: #f2dfb1;
 }
 
-.orientation .panel-label {
-  margin: 0 0 0.75rem;
-}
-
 .orientation h2 + p {
-  margin-block-start: 0.9rem;
+  margin-block-start: 0.55rem;
   font-size: 0.9375rem;
 }
 
@@ -282,12 +285,6 @@ body {
 
 .reader-actions :is(button, a):hover {
   border-color: var(--cyan);
-}
-
-.reader-actions button[aria-pressed="true"] {
-  border-color: #93733d;
-  background: #30281c;
-  color: var(--gold);
 }
 
 .panel .reader-note {
@@ -339,6 +336,47 @@ body {
   border-block-start: 1px solid #31535f;
 }
 
+.pathway-panel,
+.contextual-contents {
+  padding-block: clamp(0.65rem, 1.3vw, 1rem);
+}
+
+.pathway-panel {
+  background: #112630;
+}
+
+.topic-list.pathway-list {
+  margin-block-start: 0.45rem;
+}
+
+.pathway-list a {
+  padding-block: 0.25rem;
+  font-weight: 600;
+}
+
+.contextual-contents {
+  background: #0c202a;
+  border-color: #294955;
+}
+
+.contextual-contents h2 {
+  font-size: 1.125rem;
+}
+
+.topic-list.subject-artifacts {
+  margin: 0.15rem 0 0.5rem 0.9rem;
+  padding-inline-start: 0.45rem;
+  border-inline-start: 1px solid var(--line);
+}
+
+.subject-artifacts a {
+  padding-inline-start: 0.4rem;
+}
+
+.conceptual-subject > .catalogue-empty {
+  margin: 0.35rem 0 0.5rem 1.2rem;
+}
+
 .topic-list a {
   display: flex;
   align-items: baseline;
@@ -363,6 +401,91 @@ body {
   background: #17323d;
 }
 
+.topic-list a.has-thumbnail {
+  align-items: center;
+}
+
+.topic-list a.has-thumbnail::before {
+  content: none;
+}
+
+.catalogue-thumbnail {
+  flex: none;
+  inline-size: clamp(2.5rem, 6vw, 3.5rem);
+  block-size: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0.25rem;
+}
+
+.catalogue-status {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--gold);
+}
+
+.panel .publication-subtitle {
+  font: 500 1.35rem / 1.35 var(--serif);
+}
+
+.publication h2 {
+  margin-block-start: 1.6rem;
+  font-size: 1.5rem;
+}
+
+.publication-metadata {
+  display: grid;
+  grid-template-columns: fit-content(42%) minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  padding-block: 0.8rem;
+  border-block: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+
+.publication-metadata dt {
+  color: var(--title);
+  font-weight: 600;
+}
+
+.publication-metadata dd {
+  margin-inline-start: 0;
+}
+
+.publication figure {
+  margin: 1.25rem 0;
+}
+
+.publication figure img {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 19rem;
+  inline-size: auto;
+  block-size: auto;
+  object-fit: contain;
+  border-radius: 0.35rem;
+}
+
+.publication figcaption,
+.publication cite {
+  font-size: 0.875rem;
+}
+
+.publication blockquote {
+  margin: 1rem 0;
+  padding: 0.25rem 1rem 0.75rem;
+  border-inline-start: 2px solid var(--gold);
+}
+
+.publication a,
+.publication-links a {
+  color: var(--cyan);
+  text-underline-offset: 0.15em;
+}
+
+.publication-links {
+  padding-inline-start: 1.25rem;
+}
+
 .topic-list a[aria-current="true"] {
   background: #2b271d;
   box-shadow: inset 2px 0 #c7a161;
@@ -374,6 +497,17 @@ body {
   border-color: currentColor;
   background: currentColor;
   box-shadow: 0 0 0.45rem #efcc8360;
+}
+
+.topic-list.pathway-list a::before,
+.topic-list.subject-artifacts a::before {
+  content: none;
+}
+
+.conceptual-subject > a[aria-current="true"] {
+  background: #183640;
+  box-shadow: inset 2px 0 #78aab5;
+  color: var(--cyan);
 }
 
 .workspace-enabled .masthead {
@@ -406,6 +540,10 @@ body {
 
   .context-rail {
     grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .context-rail:has(.pathway-panel:not([hidden])) {
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
 
   .selection-panel {
@@ -441,13 +579,16 @@ body {
   .opening-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .horizon {
+    background-image:
+      linear-gradient(90deg, #050f16 2%, #050f16eb 35%, #050f16ab 66%, #050f1645),
+      linear-gradient(180deg, #050f164d, transparent 65%, #050f1633),
+      url("assets/cora-horizon.jpg");
+  }
 }
 
 @media (max-width: 29rem) {
-  .horizon {
-    background-size: auto, auto, 140% auto;
-  }
-
   .site-nav ul {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
