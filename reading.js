@@ -236,10 +236,10 @@ function renderPublication(entry) {
     body.append(figure);
   }
 
-  body.append(element("h2", "Introduction"), element("p", entry.summary),
+  body.append(element("h2", "Introduction"), element("p", entry.summary, "publication-prose"),
     element("h2", "Main argument"));
   for (const block of entry.argument) {
-    const paragraph = element("p", block.text);
+    const paragraph = element("p", block.text, "publication-prose");
     if (block.type === "quote") {
       const quote = element("blockquote");
       quote.append(paragraph);
@@ -251,7 +251,7 @@ function renderPublication(entry) {
     }
   }
 
-  body.append(element("h2", "Relationship to the framework"), element("p", entry.framework));
+  body.append(element("h2", "Relationship to the framework"), element("p", entry.framework, "publication-prose"));
   const themes = entry.themes.map((id) => themeDefinitions[id]).filter(Boolean);
   if (themes.length) body.append(element("h2", "Key themes"),
     linkList(entry.themes.filter((id) => themeDefinitions[id]).map((id) => ({

@@ -9,7 +9,12 @@
   --gold: #efcc83;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --sans: system-ui, sans-serif;
-  --gap: clamp(0.85rem, 2vw, 1.35rem);
+  --gap-max: 1.35rem;
+  --gap: clamp(0.85rem, 2vw, var(--gap-max));
+  --workspace-base-max: 74rem;
+  --workspace-max: 80rem;
+  /* At the old cap, the rail occupied one of the 2.65 fractional units. */
+  --workspace-rail-max: calc((var(--workspace-base-max) - var(--gap-max)) / 2.65);
   --panel-inset: clamp(1.25rem, 3.6vw, 2.75rem);
   scroll-padding-block-start: 15rem;
 }
@@ -31,7 +36,7 @@ body {
 }
 
 .site-width {
-  width: min(calc(100% - clamp(1.5rem, 7vw, 6rem)), 74rem);
+  width: min(calc(100% - clamp(1.5rem, 7vw, 6rem)), var(--workspace-max));
   margin-inline: auto;
 }
 
@@ -176,11 +181,13 @@ body {
 }
 
 .content {
+  container: reading-workspace / inline-size;
   padding-block: clamp(1rem, 3vw, 2.25rem) clamp(2.5rem, 6vw, 5rem);
 }
 
 .opening-grid {
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr)
+    minmax(0, min(calc((100% - var(--gap)) / 2.65), var(--workspace-rail-max)));
 }
 
 .panel {

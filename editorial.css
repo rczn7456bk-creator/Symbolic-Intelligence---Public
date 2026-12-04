@@ -1,0 +1,129 @@
+.reader {
+  --editorial-surface: #24343c;
+  --editorial-light: #354146;
+  --editorial-edge: #4c5a5d;
+  --editorial-ink: #dce4e5;
+  --editorial-prose: #eef2f2;
+  --editorial-subtitle: #d4dfe0;
+  --editorial-muted: #c2cfd1;
+  --editorial-ivory: #f1e7d4;
+  --editorial-link: #b4e4ed;
+  --editorial-accent: #cbb583;
+  --editorial-title-size: clamp(1.75rem, 3.85vw, 2.9rem);
+  --editorial-section-size: clamp(1.25rem, calc(1.05rem + 0.45vw), 1.5rem);
+  --editorial-measure: 64ch;
+  --editorial-flow: 0.85em;
+  --editorial-section-gap: 1.55em;
+  --editorial-scroll-edge: 8px;
+  --editorial-scroll-clearance: 28px;
+  background: radial-gradient(ellipse at 12% 0%, var(--editorial-light), transparent 82%), var(--editorial-surface);
+  border-color: var(--editorial-edge);
+}
+
+.reader .reading-window {
+  color: var(--editorial-ink);
+  font-size: 1.0625rem;
+  line-height: 1.72;
+}
+
+/* Match the workspace breakpoint. On narrower screens the document itself
+   scrolls, so the site's usual panel insets still apply. */
+@media (min-width: 56rem) and (min-height: 42rem) {
+  .reader .reading-window {
+    /* Extend only the scroll container. Its padding clears overlay scrollbars
+       and remains inside the native gutter when scrollbars take up space. */
+    margin-inline-end: calc(var(--editorial-scroll-edge) - var(--panel-inset));
+    padding-inline-end: var(--editorial-scroll-clearance);
+  }
+}
+
+.reader .reading-window h1 {
+  max-inline-size: 28ch;
+  color: var(--editorial-ivory);
+  font: 500 var(--editorial-title-size) / 1.14 var(--serif);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.reader #reading-body :is(h2, h3, h4) {
+  margin: var(--editorial-section-gap) 0 0;
+  color: var(--editorial-ivory);
+  font: 500 var(--editorial-section-size) / 1.25 var(--serif);
+}
+
+.reader #reading-body :is(h3, h4) {
+  font-size: 1.15rem;
+}
+
+.reader #reading-body :is(p, ul, ol, blockquote, figure, dl) {
+  max-inline-size: var(--editorial-measure);
+}
+
+.reader #reading-body :is(p, ul, ol) {
+  margin-block: var(--editorial-flow) 0;
+}
+
+.reader #reading-body :is(h2, h3, h4) + :is(p, ul, ol) {
+  margin-block-start: 0.4em;
+}
+
+.reader #reading-body .publication-subtitle {
+  color: var(--editorial-subtitle);
+  font: 500 clamp(1.125rem, calc(1rem + 0.4vw), 1.35rem) / 1.35 var(--serif);
+}
+
+.reader .publication-prose {
+  color: var(--editorial-prose);
+}
+
+.reader #reading-body blockquote {
+  margin: 1.2em 0;
+  padding: 0.6em 0.85em;
+  border-inline-start: 2px solid var(--editorial-accent);
+  background: #06101826;
+  font: italic 1.125rem / 1.6 var(--serif);
+}
+
+.reader #reading-body blockquote p:first-child {
+  margin-block-start: 0;
+}
+
+.reader #reading-body :is(cite, figcaption, .publication-metadata) {
+  color: var(--editorial-muted);
+  font: 400 0.875rem / 1.55 var(--sans);
+}
+
+.reader #reading-body blockquote cite {
+  display: block;
+  margin-block-start: 0.5em;
+}
+
+.reader #reading-body .publication-metadata {
+  border-color: var(--editorial-edge);
+}
+
+.reader #reading-body a {
+  color: var(--editorial-link);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.17em;
+}
+
+.reader #reading-body :is(figure img, video) {
+  max-inline-size: 100%;
+}
+
+/* Above the previous workspace cap, allow media to use the wider reader.
+   The editorial measure continues to limit the prose and captions. */
+@container reading-workspace (inline-size > 74rem) {
+  .reader #reading-body figure {
+    max-inline-size: none;
+  }
+
+  .reader #reading-body figcaption {
+    max-inline-size: var(--editorial-measure);
+  }
+}
+
+.reader .reader-tools {
+  border-color: var(--editorial-edge);
+}
