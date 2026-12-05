@@ -43,6 +43,7 @@ const sections = {
 };
 
 const main = document.querySelector("[data-workspace]");
+const workspacePath = location.pathname;
 const section = sections[main.dataset.workspace];
 const introSection = main.firstElementChild;
 const introHeading = introSection.querySelector("h1");
@@ -205,6 +206,15 @@ function publicationRoute(entry, pathway, subject) {
   return `${pages[entry.kind]}${query}#${entry.id}`;
 }
 
+function fullEssayAction(entry) {
+  const action = element("p", "", "reader-actions");
+  const link = readingLink("Read Full Essay", entry.fullEssay);
+  link.dataset.fullEssay = entry.id;
+  link.setAttribute("aria-label", `Read Full Essay: ${entry.title}`);
+  action.append(link);
+  return action;
+}
+
 function renderPublication(entry) {
   const body = element("div", "", "publication");
   if (entry.subtitle) body.append(element("p", entry.subtitle, "publication-subtitle"));
@@ -221,11 +231,10 @@ function renderPublication(entry) {
     metadata.append(element("dt", label), detail);
   }
   body.append(metadata);
-  if (entry.substackUrl || (entry.kind === "essay" && entry.status === "Demonstration fixture")) {
+  if (entry.fullEssay) body.append(fullEssayAction(entry));
+  if (entry.substackUrl) {
     const original = element("p");
-    original.append(entry.substackUrl
-      ? readingLink("Read the complete publication on Substack", entry.substackUrl)
-      : "Original Substack link unavailable.");
+    original.append(readingLink("Original publication on Substack", entry.substackUrl));
     body.append(original);
   }
 
@@ -236,9 +245,9 @@ function renderPublication(entry) {
     body.append(figure);
   }
 
-  body.append(element("h2", "Introduction"), element("p", entry.summary, "publication-prose"),
-    element("h2", "Main argument"));
-  for (const block of entry.argument) {
+  body.append(element("h2", "Introduction"), element("p", entry.summary, "publication-prose"));
+  if (entry.argument?.length) body.append(element("h2", "Main argument"));
+  for (const block of entry.argument ?? []) {
     const paragraph = element("p", block.text, "publication-prose");
     if (block.type === "quote") {
       const quote = element("blockquote");
@@ -251,7 +260,9 @@ function renderPublication(entry) {
     }
   }
 
-  body.append(element("h2", "Relationship to the framework"), element("p", entry.framework, "publication-prose"));
+  if (entry.framework) {
+    body.append(element("h2", "Relationship to the framework"), element("p", entry.framework, "publication-prose"));
+  }
   const themes = entry.themes.map((id) => themeDefinitions[id]).filter(Boolean);
   if (themes.length) body.append(element("h2", "Key themes"),
     linkList(entry.themes.filter((id) => themeDefinitions[id]).map((id) => ({
@@ -417,6 +428,9 @@ function renderOrientation({ entry, pathway, subject }) {
 
 function syncSelection(announce = false) {
   const url = new URL(location.href);
+  // The immersive reader can use the standalone essay URL without unloading
+  // this workspace. Its history entries must leave catalogue state untouched.
+  if (url.pathname !== workspacePath) return;
   const selected = selection(url);
   const { id, entry, pathway, subject } = selected;
   const theme = subject && themeDefinitions[subject];
@@ -424,7 +438,7 @@ function syncSelection(announce = false) {
   const title = isIntro ? introTitle : (entry?.title ?? (theme && id.startsWith(subjectPrefix) ? theme.title :
     (pathway?.title ?? catalogue.get(id))));
   if (url.hash && url.hash !== `#${id}`) url.hash = "";
-  readingUrl = url.href;
+  readingUrl = entry?.canonicalUrl ?? url.href;
   const readingKey = `${id}:${pathway?.id ?? ""}:${subject ?? ""}`;
 
   if (readingKey !== currentReadingKey) {

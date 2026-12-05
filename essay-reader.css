@@ -1,0 +1,209 @@
+.essay-reader [hidden] { display: none !important; }
+
+.essay-page {
+  color-scheme: dark;
+  background: #061018;
+}
+
+.essay-page body { margin: 0; }
+
+.essay-reader.essay-reader--page {
+  margin: 1rem auto;
+  block-size: calc(100vh - 2rem);
+  block-size: calc(100dvh - 2rem);
+}
+
+.essay-reader__return { display: inline-flex; align-items: center; gap: 0.3em; }
+.essay-reader__message { padding: 1rem var(--gutter); }
+
+.essay-reader {
+  --paper: #fcfaf4;
+  --ink: #27241e;
+  --secondary: #575148;
+  --rule: #dbd1bf;
+  --accent: #5c482a;
+  --measure: 61ch;
+  --gutter: clamp(1.25rem, 5.5vw, 5rem);
+  color-scheme: light;
+  inline-size: min(58rem, calc(100% - 2rem));
+  max-inline-size: none;
+  block-size: calc(100% - 2rem);
+  max-block-size: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 0.4rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.essay-reader::backdrop { background: rgb(5 14 20 / 72%); }
+
+html.reader-open,
+html.reader-open body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.essay-reader__toolbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  padding: max(0.55rem, env(safe-area-inset-top)) var(--gutter) 0.55rem;
+  border-block-end: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.essay-reader :is(button, .essay-reader__return) {
+  min-block-size: 2.75rem;
+  padding: 0.35rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  font: 600 0.875rem/1.4 system-ui, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+
+.essay-reader button:focus-visible,
+.essay-reader a:focus-visible,
+.essay-reader input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.essay-reader__article {
+  margin-inline: auto;
+  max-inline-size: calc(var(--measure) + 2 * var(--gutter));
+  padding: clamp(1.75rem, 5vw, 4.5rem) var(--gutter) max(3rem, env(safe-area-inset-bottom));
+  font: clamp(1.0625rem, 0.95rem + 0.5vw, 1.25rem)/1.7 Georgia, "Times New Roman", serif;
+  overflow-wrap: anywhere;
+}
+
+.essay-reader__header {
+  margin-block-end: 1.7em;
+  padding-block-end: 1.35em;
+  border-block-end: 1px solid var(--rule);
+}
+
+.essay-reader__label,
+.essay-reader__byline,
+.essay-reader__footer {
+  font: 400 0.925rem/1.55 system-ui, sans-serif;
+  color: var(--secondary);
+}
+
+.essay-reader__label {
+  margin: 0 0 0.85rem;
+  color: var(--accent);
+}
+
+.essay-reader h1 {
+  margin: 0;
+  font-size: clamp(2rem, 1.45rem + 3vw, 3.9rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  scroll-margin-block-start: 5rem;
+}
+
+
+
+.essay-reader__subtitle {
+  margin: 0.85rem 0 1.2rem;
+  font-size: clamp(1.15rem, 0.95rem + 0.75vw, 1.55rem);
+  line-height: 1.35;
+  color: var(--secondary);
+}
+
+.essay-reader__byline { margin: 0; }
+.essay-reader__byline time { display: block; margin-block-start: 0.15rem; }
+.essay-reader__content p { margin: 0 0 1.05em; }
+
+.essay-reader__content h2 {
+  margin: 1.7em 0 0.6em;
+  font-size: 1.45em;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.essay-reader blockquote {
+  margin: 1.45em 0;
+  padding-inline-start: 1em;
+  border-inline-start: 2px solid var(--rule);
+  color: var(--accent);
+  font-style: italic;
+}
+
+.essay-reader blockquote p { margin: 0; }
+
+.essay-reader__footer {
+  margin-block-start: 2.5rem;
+  padding-block-start: 1.15rem;
+  border-block-start: 1px solid var(--rule);
+}
+
+.essay-reader__footer h2 { margin: 0; font-size: 1rem; }
+.essay-reader__footer ul { margin-block: 0.65rem 0; padding-inline-start: 1.2rem; }
+.essay-reader__footer a { color: var(--accent); }
+#copy-status { margin: 0; }
+#essay-link { display: block; inline-size: 100%; font: inherit; }
+
+@media (max-width: 42rem) {
+  .essay-reader {
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+@media (max-width: 42rem) {
+  .essay-reader.essay-reader--page {
+    block-size: 100vh;
+    block-size: 100dvh;
+    margin: 0 auto;
+  }
+}
+
+.essay-reader__content figure {
+  margin: 2rem 0;
+}
+
+.essay-reader__content figure img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-inline: auto;
+}
+
+.essay-reader__content figcaption {
+  margin-block-start: 0.75rem;
+  color: var(--secondary);
+  font: 400 0.925rem/1.55 system-ui, sans-serif;
+}
+
+.essay-reader__content :is(h3, h4) {
+  margin: 1.5em 0 0.6em;
+  font-size: 1.22em;
+  line-height: 1.25;
+}
+
+.essay-reader__content h4 { font-size: 1.1em; }
+
+.essay-reader__content hr {
+  margin: 2rem 0;
+  border: 0;
+  border-block-start: 1px solid var(--rule);
+}
+
+.essay-reader__content a {
+  color: var(--accent);
+  text-underline-offset: 0.15em;
+}
+
+.essay-reader__content [id] { scroll-margin-block-start: 5rem; }
