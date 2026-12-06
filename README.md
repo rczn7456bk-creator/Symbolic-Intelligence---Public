@@ -30,6 +30,12 @@ Add entries in `publications.js`. The same reader renders essays in `essays.html
 3. Add a publication record, complete essay page, and approved local image assets. Review the theme and collection assignments, image attribution, citations, and outgoing links.
 4. Preview the article's direct URL, its catalogue and subject links, desktop and narrow layouts, and the sharing controls before approving publication.
 
+### Appended promotional material
+
+Keep the original Substack export unchanged as the archival source. In each website import, retain illustrations integral to the essay's intellectual or artistic content. Exclude clearly promotional end matter, including legacy branding, banners, production cards, and subscription widgets. Keep uncertain material in the local draft and flag it for editorial review.
+
+Record each deliberate exclusion and its source location in the import verification report. Compare the remaining text, figures, captions, and references against the source. Use the standard Symbolic Intelligence **Share and discuss** footer to close each essay. Reintroduce historical series artwork only with explicit authorization for a curated collection or sub-series.
+
 ### Pathways and links
 
 - Published Archive lists explicitly associated essays by original publication date, newest first.

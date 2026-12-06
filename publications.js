@@ -34,6 +34,26 @@ const publicationThemes = {
 
 const publicationEntries = [
   {
+    id: "substack-194876573",
+    kind: "essay",
+    title: "Reference and the Ground of Structure",
+    subtitle: "From Stabilized Pattern to Relational Orientation",
+    status: "Published",
+    source: "Substack",
+    author: "Davida Sefireth",
+    publishedOn: "2026-04-21",
+    fullEssay: "essays/reference-and-the-ground-of-structure.html",
+    canonicalUrl: "https://symbolicintelligence.net/essays/reference-and-the-ground-of-structure.html",
+    substackUrl: "https://dsefireth.substack.com/p/reference-and-the-ground-of-structure",
+    pcaArtifactId: null,
+    relatedArtifactIds: [],
+    collections: ["published-archive", "the-differentiating-mind"],
+    themes: ["reference", "constraint", "orientation", "meaning"],
+    track: "The Differentiating Mind · Part I — Emergence · Essay 1",
+    orientation: "The opening essay of Part I traces how stable patterns make reference possible and asks what makes a relation significant.",
+    summary: "The essay examines how recurrent relations become stable enough to be recognised and referred to. It follows the transition from recognition to reorientation and asks how an interaction becomes consequential for the system that encounters it.",
+  },
+  {
     id: "substack-185517169",
     kind: "essay",
     title: "The Architecture of Thought",
