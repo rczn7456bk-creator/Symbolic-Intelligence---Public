@@ -6,6 +6,7 @@
   --title: #eef6f7;
   --text: #c9dce2;
   --cyan: #a6e6ef;
+  --interaction-hover: #112d39;
   --gold: #efcc83;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --sans: system-ui, sans-serif;
@@ -132,11 +133,6 @@ body {
   text-decoration: none;
 }
 
-.site-nav a:hover {
-  color: var(--cyan);
-  background: #112d39;
-}
-
 .site-nav a[aria-current="page"] {
   border-color: #765f36;
   border-block-end-color: var(--gold);
@@ -145,14 +141,34 @@ body {
   color: var(--gold);
 }
 
-.site-nav a:focus-visible {
-  outline-color: var(--cyan);
-  outline-offset: -3px;
+/* Keep outlines inside controls that can touch the edge of a scrollport. */
+.site-nav a,
+.reader-actions :is(button, a),
+.topic-list a {
+  --focus-offset: -3px;
 }
 
-:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
+:focus-visible,
+[data-reader-return-focus="keyboard"]:focus {
+  outline: 2px solid var(--cyan);
+  outline-offset: var(--focus-offset, 2px);
+}
+
+[data-reader-return-focus="pointer"]:focus {
+  outline: none;
+}
+
+@media (hover: hover) {
+  :is(.site-nav a, .reader-actions :is(button, a)):hover {
+    border-color: var(--cyan);
+    background: var(--interaction-hover);
+    color: var(--cyan);
+  }
+
+  .site-nav a[aria-current="page"]:hover {
+    border-block-end-color: var(--gold);
+    color: var(--gold);
+  }
 }
 
 .skip-link {
@@ -253,12 +269,9 @@ body {
 }
 
 .workspace-scroll {
+  --focus-offset: -2px;
   min-inline-size: 0;
   min-block-size: 0;
-}
-
-.workspace-scroll:focus-visible {
-  outline-offset: -2px;
 }
 
 .reading-placeholder {
@@ -288,10 +301,6 @@ body {
   cursor: pointer;
   font: 600 0.875rem / 1.4 var(--sans);
   text-decoration: none;
-}
-
-.reader-actions :is(button, a):hover {
-  border-color: var(--cyan);
 }
 
 .panel .reader-note {

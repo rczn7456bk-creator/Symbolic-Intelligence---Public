@@ -44,6 +44,13 @@ function enableCatalogueReader() {
   let catalogueState;
   let activeRequest;
   let closing = false;
+  let keyboardReturn = false;
+  let restoredFocus;
+
+  function clearRestoredFocus() {
+    restoredFocus?.removeAttribute("data-reader-return-focus");
+    restoredFocus = undefined;
+  }
 
   function requestClose() {
     if (closing) return;
@@ -61,14 +68,30 @@ function enableCatalogueReader() {
     if (!link || !plainActivation(event) || link.origin !== location.origin) return;
     event.preventDefault();
     opener = link;
+    keyboardReturn = event.detail === 0;
     history.pushState({ immersiveEssay: link.dataset.fullEssay }, "", link.href);
     openReader(link.dataset.fullEssay);
   });
 
-  returnButton.addEventListener("click", requestClose);
+  returnButton.addEventListener("click", event => {
+    keyboardReturn = event.detail === 0;
+    requestClose();
+  });
   dialog.addEventListener("cancel", event => {
     event.preventDefault();
+    keyboardReturn = true;
     requestClose();
+  });
+  document.addEventListener("keydown", () => {
+    if (dialog.open) keyboardReturn = true;
+    if (restoredFocus) restoredFocus.dataset.readerReturnFocus = "keyboard";
+  }, true);
+  document.addEventListener("pointerdown", () => {
+    if (dialog.open) keyboardReturn = false;
+    clearRestoredFocus();
+  }, true);
+  catalogue.addEventListener("focusout", event => {
+    if (event.target === restoredFocus) clearRestoredFocus();
   });
   dialog.addEventListener("click", event => {
     const link = event.target.closest('a[href^="#"]');
@@ -94,7 +117,11 @@ function enableCatalogueReader() {
     document.documentElement.classList.remove("reader-open");
     if (document.title === catalogueState.essayTitle) document.title = catalogueState.title;
     window.scrollTo(catalogueState.x, catalogueState.y);
-    (opener?.isConnected ? opener : catalogue.querySelector(".reading-window")).focus({ preventScroll: true });
+    // Closing a modal can carry focus-visible across a programmatic focus
+    // change. Keep the ring aligned with the input used to return.
+    restoredFocus = opener?.isConnected ? opener : catalogue.querySelector(".reading-window");
+    restoredFocus.dataset.readerReturnFocus = keyboardReturn ? "keyboard" : "pointer";
+    restoredFocus.focus({ preventScroll: true });
   });
 
   async function openReader(id) {
