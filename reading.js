@@ -462,8 +462,22 @@ function syncSelection(announce = false) {
         readingBody.replaceChildren(element("p", theme.description ??
           `${theme.title} is a provisional subject in Developing Theory. Its associated artifacts are listed in the catalogue.`));
         if (theme.route) readingBody.append(linkList([{ label: `Related site subject: ${theme.title}`, href: theme.route }]));
-      } else if (pathway && id === pathway.id) readingBody.replaceChildren(element("p", pathway.description));
-      else if (template) readingBody.replaceChildren(template.content.cloneNode(true));
+      } else if (pathway && id === pathway.id) {
+        const proseClass = pathway.paragraphs ? "publication-prose" : undefined;
+        const body = [pathway.description, ...(pathway.paragraphs ?? [])]
+          .map((text) => element("p", text, proseClass));
+        if (pathway.subtitle) {
+          const subtitle = element("p", "", "publication-subtitle");
+          subtitle.append(element("em", pathway.subtitle));
+          body.unshift(subtitle);
+        }
+        if (pathway.conclusion) body.push(
+          element("h2", pathway.conclusion.heading),
+          ...[pathway.conclusion.text, ...(pathway.conclusion.paragraphs ?? [])]
+            .map((text) => element("p", text, "publication-prose")),
+        );
+        readingBody.replaceChildren(...body);
+      } else if (template) readingBody.replaceChildren(template.content.cloneNode(true));
       else readingBody.replaceChildren(...renderSubject(id));
     }
 

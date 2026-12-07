@@ -14,7 +14,25 @@ const publicationCollections = [
   {
     id: "the-differentiating-mind", title: "The Differentiating Mind",
     orientation: "The published essay series provides one route into the questions pursued by the developing manuscript.",
-    description: "The Substack series has its own publication history. The historical and philosophical manuscript can revisit and extend those arguments as the project develops. The relationships shown here are provisional, and the manuscript’s chapter structure remains open.",
+    subtitle: "Constraint, Coherence, and the Evolution of Western Cognition",
+    description: "The Differentiating Mind is an evolving investigation into the nature of cognition, the emergence of meaning, and the historical transformation of human understanding.",
+    paragraphs: [
+      "Its central premise is that cognition cannot be adequately understood as an isolated process occurring within the mind. It develops through the situated relationships of beings within their worlds — through embodiment, presence, place, temporality, memory, cultural inheritance and historical experience.",
+      "The published essay series establishes a philosophical and conceptual foundation for a broader developing manuscript examining the evolution of Western cognition. This larger undertaking explores how symbolic structures, cultural practices, institutions and technologies have transformed the conditions through which human beings understand, inhabit and participate in their worlds.",
+      "These investigations also inform the development of the Cognitive-Oriented Relational Architecture (CORA). Rather than approaching artificial intelligence solely as an independent computational intelligence, CORA explores how computational systems might participate within a wider architecture of human cognition.",
+      "The relationship between historical inquiry, philosophical investigation, theoretical development and architectural experimentation is reciprocal. Each informs and extends the others.",
+      "The essays presented here can be approached sequentially or explored through their interconnected themes. Their relationships provide multiple points of entry into an evolving intellectual landscape rather than a single prescribed path through a completed theory.",
+      "The larger purpose of this undertaking is to understand the conditions of human cognition and to investigate how emerging technologies might support its continued development, coherence and adaptive capacity....",
+    ],
+    conclusion: {
+      heading: "An Evolving Inquiry",
+      text: "The essays presented here are not intended as definitive formulations or final statements of a completed theory. They represent successive articulations of an evolving understanding, each expressing what has become intelligible at a particular stage of inquiry.",
+      paragraphs: [
+        "Through articulation, ideas become available for examination, differentiation, reconsideration and further development. Earlier formulations may be extended, revised or understood differently as new relationships emerge and our understanding deepens.",
+        "This process of continual articulation and re-articulation is itself an expression of the differentiating mind.",
+        "The purpose of this work is therefore not to establish a closed system of thought, but to sustain an inquiry through which increasingly coherent and differentiated understandings may emerge.",
+      ],
+    },
   },
 ];
 
