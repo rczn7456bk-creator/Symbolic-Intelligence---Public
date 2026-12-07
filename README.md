@@ -40,6 +40,8 @@ Record each deliberate exclusion and its source location in the import verificat
 
 Omit legacy appended **Series Path** navigation, including its dedicated heading, introductory series notice, and separator. Preserve substantive references and links within the essay. Record the exclusion in the import verification report and leave the archival export intact. Keep the standard **Share and discuss** footer.
 
+In *Preface to The Differentiating Mind*, present the parts, descriptive statements, numbered essays, and interlude as a plain-text outline. Keep the collection sidebar as the primary navigation and retain the external **Sources & Influences** reference. Record any approved changes to the published outline in the import verification report.
+
 - Published Archive lists explicitly associated essays by original publication date, newest first.
 - The Differentiating Mind uses explicit collection membership. Use track metadata to identify the series, part, and essay number, and keep entries in the published reading order.
 - Developing Theory uses theme IDs as relationships across all three sections. Each link opens the artifact in its home section.
