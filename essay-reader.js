@@ -116,7 +116,12 @@ function enableCatalogueReader() {
     documentSlot.replaceChildren();
     document.documentElement.classList.remove("reader-open");
     if (document.title === catalogueState.essayTitle) document.title = catalogueState.title;
-    window.scrollTo(catalogueState.x, catalogueState.y);
+    // Apply the saved position after the browser's history scroll restoration.
+    const catalogueUrl = location.href;
+    const { x, y } = catalogueState;
+    setTimeout(() => {
+      if (!dialog.open && location.href === catalogueUrl) window.scrollTo(x, y);
+    }, 0);
     // Closing a modal can carry focus-visible across a programmatic focus
     // change. Keep the ring aligned with the input used to return.
     restoredFocus = opener?.isConnected ? opener : catalogue.querySelector(".reading-window");

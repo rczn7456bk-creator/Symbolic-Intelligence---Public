@@ -38,8 +38,10 @@ Record each deliberate exclusion and its source location in the import verificat
 
 ### Pathways and links
 
+Omit legacy appended **Series Path** navigation, including its dedicated heading, introductory series notice, and separator. Preserve substantive references and links within the essay. Record the exclusion in the import verification report and leave the archival export intact. Keep the standard **Share and discuss** footer.
+
 - Published Archive lists explicitly associated essays by original publication date, newest first.
-- The Differentiating Mind uses explicit association for its series and related work. Use the track metadata to identify the work’s role.
+- The Differentiating Mind uses explicit collection membership. Use track metadata to identify the series, part, and essay number, and keep entries in the published reading order.
 - Developing Theory uses theme IDs as relationships across all three sections. Each link opens the artifact in its home section.
 - The fragment identifies the artifact or subject. Optional `via` and `subject` query parameters preserve the catalogue when following a relationship. An artifact’s bare section-and-fragment URL also works.
 
