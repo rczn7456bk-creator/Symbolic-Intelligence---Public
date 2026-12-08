@@ -118,6 +118,15 @@ html.reader-open body {
   scroll-margin-block-start: 5rem;
 }
 
+/* Keep the opening focus available to assistive technology. */
+.essay-reader h1[data-reader-initial-focus="pointer"] {
+  outline: none;
+}
+
+.essay-reader h1[data-reader-initial-focus="keyboard"] {
+  outline: 2px solid var(--interaction-blue);
+  outline-offset: 0.15em;
+}
 
 
 .essay-reader__subtitle {

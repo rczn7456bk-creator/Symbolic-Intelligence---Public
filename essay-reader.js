@@ -1,11 +1,12 @@
 const standalone = document.querySelector(".essay-reader--page");
 if (standalone) {
-  enableCopyLink(standalone, document.querySelector('link[rel="canonical"]').href);
+  enableCopyLink(standalone, document.querySelector('link[rel="canonical"]').href,
+    standalone.querySelector("[data-research-id]") ? "Document" : "Essay");
 } else if (typeof HTMLDialogElement !== "undefined" && typeof HTMLDialogElement.prototype.showModal === "function") {
   enableCatalogueReader();
 }
 
-function enableCopyLink(reader, canonicalUrl) {
+function enableCopyLink(reader, canonicalUrl, label) {
   const button = reader.querySelector("#copy-essay");
   const status = reader.querySelector("#copy-status");
   const fallback = reader.querySelector("#manual-copy");
@@ -16,7 +17,7 @@ function enableCopyLink(reader, canonicalUrl) {
       await navigator.clipboard.writeText(canonicalUrl);
       if (!button.isConnected) return;
       fallback.hidden = true;
-      status.textContent = "Essay link copied.";
+      status.textContent = `${label} link copied.`;
     } catch {
       if (!button.isConnected) return;
       field.value = canonicalUrl;
@@ -30,11 +31,14 @@ function enableCopyLink(reader, canonicalUrl) {
 
 function enableCatalogueReader() {
   const catalogue = document.querySelector("[data-workspace]");
+  const research = catalogue.dataset.workspace === "research";
+  const label = research ? "Document" : "Essay";
+  const returnLabel = research ? "Return to Research Programme" : "Return to catalogue";
   const dialog = document.createElement("dialog");
   dialog.className = "essay-reader";
   dialog.innerHTML = `
     <div class="essay-reader__toolbar">
-      <button class="essay-reader__return" type="button"><span aria-hidden="true">←</span> Return to catalogue</button>
+      <button class="essay-reader__return" type="button"><span aria-hidden="true">←</span> ${returnLabel}</button>
     </div>
     <div class="essay-reader__document"></div>`;
   document.body.append(dialog);
@@ -64,17 +68,19 @@ function enableCatalogueReader() {
   }
 
   catalogue.addEventListener("click", event => {
-    const link = event.target.closest("a[data-full-essay]");
+    const link = event.target.closest("a[data-full-essay], a[data-research-document]");
     if (!link || !plainActivation(event) || link.origin !== location.origin) return;
     event.preventDefault();
     opener = link;
-    keyboardReturn = event.detail === 0;
-    history.pushState({ immersiveEssay: link.dataset.fullEssay }, "", link.href);
-    openReader(link.dataset.fullEssay);
+    keyboardReturn = event.detail === 0 && !event.pointerType;
+    const id = link.dataset.fullEssay ?? link.dataset.researchDocument;
+    const initialFocus = keyboardReturn ? "keyboard" : "pointer";
+    history.pushState({ immersiveEssay: id, initialFocus }, "", link.href);
+    openReader(id, initialFocus);
   });
 
   returnButton.addEventListener("click", event => {
-    keyboardReturn = event.detail === 0;
+    keyboardReturn = event.detail === 0 && !event.pointerType;
     requestClose();
   });
   dialog.addEventListener("cancel", event => {
@@ -87,7 +93,11 @@ function enableCatalogueReader() {
     if (restoredFocus) restoredFocus.dataset.readerReturnFocus = "keyboard";
   }, true);
   document.addEventListener("pointerdown", () => {
-    if (dialog.open) keyboardReturn = false;
+    if (dialog.open) {
+      keyboardReturn = false;
+      const heading = dialog.querySelector("[data-reader-initial-focus]");
+      if (heading) heading.dataset.readerInitialFocus = "pointer";
+    }
     clearRestoredFocus();
   }, true);
   catalogue.addEventListener("focusout", event => {
@@ -107,7 +117,7 @@ function enableCatalogueReader() {
     closing = false;
     const id = history.state?.immersiveEssay;
     if (id) {
-      if (!dialog.open) openReader(id);
+      if (!dialog.open) openReader(id, history.state.initialFocus);
       return;
     }
     if (!dialog.open) return;
@@ -118,9 +128,11 @@ function enableCatalogueReader() {
     if (document.title === catalogueState.essayTitle) document.title = catalogueState.title;
     // Apply the saved position after the browser's history scroll restoration.
     const catalogueUrl = location.href;
-    const { x, y } = catalogueState;
+    const { x, y, offsets } = catalogueState;
     setTimeout(() => {
-      if (!dialog.open && location.href === catalogueUrl) window.scrollTo(x, y);
+      if (dialog.open || location.href !== catalogueUrl) return;
+      window.scrollTo(x, y);
+      for (const [element, top] of offsets) element.scrollTop = top;
     }, 0);
     // Closing a modal can carry focus-visible across a programmatic focus
     // change. Keep the ring aligned with the input used to return.
@@ -129,18 +141,21 @@ function enableCatalogueReader() {
     restoredFocus.focus({ preventScroll: true });
   });
 
-  async function openReader(id) {
+  async function openReader(id, initialFocus = "pointer") {
     const essayUrl = location.href;
-    catalogueState = { title: document.title, x: window.scrollX, y: window.scrollY };
+    catalogueState = {
+      title: document.title, x: window.scrollX, y: window.scrollY,
+      offsets: Array.from(catalogue.querySelectorAll(".workspace-scroll"), (element) => [element, element.scrollTop]),
+    };
     const request = new AbortController();
     activeRequest?.abort();
     activeRequest = request;
     dialog.removeAttribute("aria-labelledby");
-    dialog.setAttribute("aria-label", "Essay reader");
+    dialog.setAttribute("aria-label", `${label} reader`);
     const message = document.createElement("p");
     message.className = "essay-reader__message";
     message.setAttribute("role", "status");
-    message.textContent = "Loading essay…";
+    message.textContent = `Loading ${label.toLowerCase()}…`;
     documentSlot.replaceChildren(message);
     document.documentElement.classList.add("reader-open");
     dialog.showModal();
@@ -151,24 +166,31 @@ function enableCatalogueReader() {
       const page = new DOMParser().parseFromString(await response.text(), "text/html");
       const article = page.querySelector(".essay-reader__article");
       const canonical = page.querySelector('link[rel="canonical"]')?.getAttribute("href");
-      if (article?.dataset.essayId !== id || !canonical) throw new Error("Essay metadata missing");
+      if ((article?.dataset.essayId ?? article?.dataset.researchId) !== id || !canonical) {
+        throw new Error("Reader metadata missing");
+      }
       if (request.signal.aborted) return;
       for (const image of article.querySelectorAll("img[src]")) {
         image.src = new URL(image.getAttribute("src"), response.url).href;
       }
       documentSlot.replaceChildren(document.importNode(article, true));
-      enableCopyLink(documentSlot, canonical);
+      enableCopyLink(documentSlot, canonical, label);
       dialog.removeAttribute("aria-label");
       dialog.setAttribute("aria-labelledby", "essay-title");
       catalogueState.essayTitle = page.title;
       document.title = page.title;
-      if (document.activeElement === returnButton) dialog.querySelector("#essay-title").focus({ preventScroll: true });
+      if (document.activeElement === returnButton) {
+        const heading = dialog.querySelector("#essay-title");
+        heading.dataset.readerInitialFocus = initialFocus;
+        heading.addEventListener("blur", () => { delete heading.dataset.readerInitialFocus; }, { once: true });
+        heading.focus({ preventScroll: true });
+      }
     } catch {
       if (request.signal.aborted) return;
       message.textContent = "The overlay could not load. ";
       const fallback = document.createElement("a");
       fallback.href = essayUrl;
-      fallback.textContent = "Open the essay page.";
+      fallback.textContent = `Open the ${label.toLowerCase()} page.`;
       message.append(fallback);
     }
   }

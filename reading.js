@@ -40,11 +40,21 @@ const sections = {
     catalogueTitle: "Essay Catalogue",
     emptyText: "No essays are available to read here yet.",
   },
+  research: {
+    introId: "research",
+    orientationTitle: "Research",
+    orientationText: "Explore research programmes and the documents that develop them.",
+    catalogueTitle: "Research Catalogue",
+  },
 };
 
 const main = document.querySelector("[data-workspace]");
 const workspacePath = location.pathname;
 const section = sections[main.dataset.workspace];
+const introId = main.dataset.introId ?? section.introId;
+const aboutId = "about-symbolic-intelligence";
+const aboutTitle = "About Symbolic Intelligence";
+const isHome = main.dataset.workspace === "home";
 const introSection = main.firstElementChild;
 const introHeading = introSection.querySelector("h1");
 const introTitle = introHeading.textContent;
@@ -58,8 +68,8 @@ const legacyTemplates = new Map();
 const publications = typeof publicationEntries === "undefined" ? [] : publicationEntries;
 const collectionDefinitions = typeof publicationCollections === "undefined" ? [] : publicationCollections;
 const themeDefinitions = typeof publicationThemes === "undefined" ? {} : publicationThemes;
-const kinds = { essays: "essay", papers: "paper", project: "project" };
-const entries = publications.filter((entry) => entry.kind === kinds[main.dataset.workspace]);
+const kinds = { essays: "essay", papers: "paper", project: "project", research: "research" };
+const entries = publications.filter((entry) => entry.kind === kinds[main.dataset.workspace] && !entry.fullDocument);
 const allEntriesById = new Map(publications.map((entry) => [entry.id, entry]));
 const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
 const collections = main.dataset.workspace === "essays" ? collectionDefinitions : [];
@@ -69,7 +79,7 @@ const subjectPrefix = "theory-";
 for (const entry of entries) catalogue.set(entry.id, entry.title);
 for (const template of main.querySelectorAll("template[data-reading-id][data-reading-title]")) {
   const { readingId, readingTitle } = template.dataset;
-  if (readingId === section.introId || catalogue.has(readingId)) continue;
+  if (readingId === introId || catalogue.has(readingId)) continue;
   catalogue.set(readingId, readingTitle);
   legacyTemplates.set(readingId, template);
 }
@@ -83,10 +93,15 @@ main.innerHTML = `
       </article>
       <p id="reading-announcement" class="visually-hidden" role="status"></p>
       <footer class="reader-tools">
-        <div class="reader-actions" role="group" aria-label="Reading actions">
-          <button type="button" id="share-reading">Share</button>
-          <button type="button" id="copy-reading">Copy Link</button>
-          <a id="facebook-reading" target="_blank" rel="noopener noreferrer" aria-describedby="facebook-note">Share to Facebook</a>
+        <div class="reader-toolbar">
+          <div class="reader-actions">
+            <button type="button" id="back-reading" aria-disabled="true" title="No previous workspace in this tab">Back</button>
+          </div>
+          <div class="reader-actions reader-sharing" role="group" aria-label="Sharing actions">
+            <button type="button" id="share-reading">Share</button>
+            <button type="button" id="copy-reading">Copy Link</button>
+            <a id="facebook-reading" target="_blank" rel="noopener noreferrer" aria-describedby="facebook-note">Share to Facebook</a>
+          </div>
         </div>
         <span id="facebook-note" class="visually-hidden">Opens in a new tab.</span>
         <p id="share-status" class="reader-note" role="status"></p>
@@ -145,12 +160,75 @@ const shareStatus = document.querySelector("#share-status");
 const manualCopy = document.querySelector(".manual-copy");
 const copyField = document.querySelector("#reading-url");
 const facebookLink = document.querySelector("#facebook-reading");
+const backButton = document.querySelector("#back-reading");
 const readingPositions = new Map();
 const cataloguePositions = new Map();
 const siteTitle = document.title;
 let currentCatalogue;
 let currentReadingKey;
 let readingUrl;
+let aboutContent;
+let outgoingWorkspaceLink;
+const workspacePaths = new Set(["/", ...["index", "about", "cora-project", "foundational-papers", "research", "essays"]
+  .map((page) => new URL(`${page}.html`, location.href).pathname)]);
+const workspaceHandoff = "symbolic-intelligence:workspace-handoff";
+const entryPositions = new Map();
+let workspaceEntry = history.state?.workspace ?? startWorkspaceEntry(readWorkspaceHandoff());
+
+function startWorkspaceEntry(canGoBack, pushUrl) {
+  const entry = { id: Math.random().toString(36).slice(2), canGoBack };
+  if (pushUrl) history.pushState({ workspace: entry }, "", pushUrl);
+  else history.replaceState({ ...history.state, workspace: entry }, "");
+  return entry;
+}
+
+function readWorkspaceHandoff() {
+  try {
+    const handoff = JSON.parse(sessionStorage.getItem(workspaceHandoff));
+    sessionStorage.removeItem(workspaceHandoff);
+    if (!handoff || handoff.destination !== location.href || !document.referrer) return false;
+    const referrer = new URL(document.referrer);
+    return referrer.origin === location.origin && referrer.pathname === handoff.from
+      && performance.getEntriesByType("navigation")[0]?.type === "navigate";
+  } catch {
+    return false;
+  }
+}
+
+function saveWorkspacePosition(link, persist = true) {
+  const focused = link ?? document.activeElement.closest("a[href]");
+  const position = {
+    reading: readingWindow.scrollTop, catalogue: selectionScroll.scrollTop,
+    x: window.scrollX, y: window.scrollY,
+    focus: focused?.href ?? (document.activeElement === readingWindow ? "reader" : null),
+  };
+  entryPositions.set(workspaceEntry.id, position);
+  if (persist && history.state?.workspace?.id === workspaceEntry.id) {
+    workspaceEntry = { ...workspaceEntry, position };
+    history.replaceState({ ...history.state, workspace: workspaceEntry }, "");
+  }
+}
+
+function restoreWorkspacePosition() {
+  const entry = workspaceEntry;
+  const position = entryPositions.get(entry.id) ?? entry.position;
+  if (!position) return;
+  // Allow native history scroll restoration to finish first.
+  setTimeout(() => {
+    if (history.state?.workspace?.id !== entry.id || location.pathname !== workspacePath) return;
+    readingWindow.scrollTop = position.reading;
+    selectionScroll.scrollTop = position.catalogue;
+    window.scrollTo(position.x, position.y);
+    if (!position.focus) return;
+    const link = [...document.querySelectorAll(".site-nav a, main a")].find((item) => item.href === position.focus);
+    (link ?? readingWindow).focus({ preventScroll: true });
+  }, 0);
+}
+
+function updateBackAction() {
+  backButton.setAttribute("aria-disabled", String(!workspaceEntry.canGoBack));
+  backButton.title = workspaceEntry.canGoBack ? "Back to the previous workspace" : "No previous workspace in this tab";
+}
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -198,7 +276,7 @@ function linkList(items) {
 }
 
 function publicationRoute(entry, pathway, subject) {
-  const pages = { paper: "foundational-papers.html", project: "cora-project.html", essay: "essays.html" };
+  const pages = { paper: "foundational-papers.html", project: "cora-project.html", essay: "essays.html", research: "research.html" };
   const params = new URLSearchParams();
   if (pathway && entry.kind === "essay") params.set("via", pathway);
   if (subject) params.set("subject", subject);
@@ -215,14 +293,32 @@ function fullEssayAction(entry) {
   return action;
 }
 
+function renderProgrammeDocument(entry) {
+  const item = element("div");
+  const date = element("time", new Intl.DateTimeFormat("en-US", {
+    dateStyle: "long", timeZone: "UTC",
+  }).format(new Date(entry.date)));
+  date.dateTime = entry.date;
+  const details = element("p", `${entry.type} · `);
+  details.append(date);
+  const action = element("p", "", "reader-actions");
+  const link = readingLink(entry.readLabel ?? "Read Document", entry.fullDocument);
+  link.dataset.researchDocument = entry.id;
+  action.append(link);
+  item.append(element("h3", entry.title), details, element("p", entry.summary, "publication-prose"), action);
+  return item;
+}
+
 function renderPublication(entry) {
   const body = element("div", "", "publication");
   if (entry.subtitle) body.append(element("p", entry.subtitle, "publication-subtitle"));
   const metadata = element("dl", "", "publication-metadata");
-  const date = entry.publishedOn ? element("time", entry.publishedOn) : "Unavailable";
+  const pendingMetadata = entry.kind === "research" ? null : "Unavailable";
+  const date = entry.publishedOn ? element("time", entry.publishedOn) : pendingMetadata;
   if (entry.publishedOn) date.dateTime = entry.publishedOn;
+  const status = [entry.type, entry.status].filter(Boolean).join(" · ");
   for (const [label, value] of [
-    ["Status", entry.status], ["Author", entry.author ?? "Unavailable"],
+    ["Status", status], ["Author", entry.author ?? pendingMetadata],
     ["Original publication date", date], ["Source", entry.source], ["Track", entry.track],
   ]) {
     if (!value) continue;
@@ -245,7 +341,14 @@ function renderPublication(entry) {
     body.append(figure);
   }
 
-  body.append(element("h2", "Introduction"), element("p", entry.summary, "publication-prose"));
+  if (entry.kind !== "research") body.append(element("h2", "Introduction"));
+  for (const paragraph of [entry.summary, ...(entry.paragraphs ?? [])].filter(Boolean)) {
+    body.append(element("p", paragraph, "publication-prose"));
+  }
+  if (entry.kind === "research") {
+    const documents = publications.filter((item) => item.programmeIds?.includes(entry.id));
+    if (documents.length) body.append(element("h2", "Programme Documents"), ...documents.map(renderProgrammeDocument));
+  }
   if (entry.argument?.length) body.append(element("h2", "Main argument"));
   for (const block of entry.argument ?? []) {
     const paragraph = element("p", block.text, "publication-prose");
@@ -269,9 +372,13 @@ function renderPublication(entry) {
       label: themeDefinitions[id].title, href: `essays.html#${subjectPrefix}${id}`,
     }))));
   const memberships = collectionDefinitions.filter(({ id }) =>
-    entry.collections.includes(id) || (id === theoryId && entry.themes.length));
+    entry.collections.includes(id) || entry.relatedCollectionIds?.includes(id)
+      || (id === theoryId && entry.themes.length));
   if (memberships.length) body.append(element("h2", "Related collections"),
     linkList(memberships.map(({ id, title }) => ({ label: title, href: `essays.html#${id}` }))));
+  if (entry.relatedLinks?.length) body.append(element("h2", "Related projects"), linkList(entry.relatedLinks));
+  const related = (entry.relatedArtifactIds ?? []).map((id) => allEntriesById.get(id)).filter(Boolean);
+  if (related.length) body.append(element("h2", "Related reading"), relatedReadings(related));
   if (entry.references?.length) body.append(element("h2", "References and further reading"), linkList(entry.references));
   if (entry.editorialNote) body.append(element("h2", "Editorial note"), element("p", entry.editorialNote));
   if (entry.revision) {
@@ -310,7 +417,8 @@ function selection(url) {
   const linkedSubject = entry?.themes.includes(requestedSubject) && themeDefinitions[requestedSubject]
     ? requestedSubject : null;
   if (!collections.length) {
-    return { id: catalogue.has(hash) ? hash : section.introId, entry, subject: linkedSubject };
+    const known = catalogue.has(hash) || (isHome && hash === aboutId);
+    return { id: known ? hash : introId, entry, subject: linkedSubject };
   }
 
   const subjectId = hash.startsWith(subjectPrefix) ? hash.slice(subjectPrefix.length) : "";
@@ -373,7 +481,7 @@ function renderCatalogue({ id, entry, pathway, subject }) {
       const kinds = { essay: "Essay", paper: "Foundational paper", project: "CORA Project document" };
       for (const item of related) {
         list.append(catalogueRow(item.title, publicationRoute(item, theoryId, subject),
-          item === entry, item, `${kinds[item.kind]} · ${item.status}`));
+          item === entry, item, `${item.type ?? kinds[item.kind]} · ${item.status}`));
       }
       if (related.length) row.append(list);
       else row.append(element("p", "No associated artifacts are available yet.", "catalogue-empty"));
@@ -393,8 +501,14 @@ function renderCatalogue({ id, entry, pathway, subject }) {
       rows.push(catalogueRow(item.title, publicationRoute(item, pathway.id), item === entry, item, details));
     }
   } else {
-    for (const [itemId, title] of [[section.introId, introTitle], ...catalogue]) {
-      rows.push(catalogueRow(title, `#${itemId}`, itemId === id, entriesById.get(itemId)));
+    const primary = introId === aboutId ? [section.introId, "Symbolic Intelligence"] : [introId, introTitle];
+    const activeId = id === aboutId ? section.introId : id;
+    for (const [itemId, title] of [primary, ...catalogue]) {
+      const item = entriesById.get(itemId);
+      const details = item?.type ? `${item.type} · ${item.status}` : undefined;
+      const page = introId === aboutId ? "index.html" : "";
+      const href = page && itemId === section.introId ? page : `${page}#${itemId}`;
+      rows.push(catalogueRow(title, href, itemId === activeId, item, details));
     }
   }
   topicList.replaceChildren(...rows);
@@ -419,11 +533,37 @@ function renderCatalogue({ id, entry, pathway, subject }) {
 function renderOrientation({ entry, pathway, subject }) {
   const theme = subject && themeDefinitions[subject];
   orientationTitle.textContent = theme ? `Developing Theory · ${theme.title}` :
-    (pathway?.title ?? section.orientationTitle);
-  orientationText.textContent = entry && (pathway || theme)
+    (pathway?.title ?? (entry?.kind === "research" ? entry.title : section.orientationTitle));
+  orientationText.textContent = entry && (pathway || theme || entry.kind === "research")
     ? (entry.orientations?.[pathway?.id] ?? entry.orientation ?? entry.framework)
     : (theme?.orientation ?? (theme ? `Explore provisional relationships involving ${theme.title.toLowerCase()}.` :
       pathway?.orientation ?? section.orientationText));
+}
+
+async function renderAbout(readingKey) {
+  readingBody.replaceChildren(element("p", "Loading…", "reading-placeholder"));
+  try {
+    aboutContent ??= fetch("about.html").then(async (response) => {
+      if (!response.ok) throw new Error("About page unavailable");
+      const document = new DOMParser().parseFromString(await response.text(), "text/html");
+      const source = document.querySelector('[data-intro-id="about-symbolic-intelligence"] > section');
+      if (!source) throw new Error("About content missing");
+      return [...source.children].filter((child) => child.tagName !== "H1");
+    });
+    const content = await aboutContent;
+    if (currentReadingKey !== readingKey) return;
+    readingBody.replaceChildren(...content.map((child) => child.cloneNode(true)));
+    const position = (entryPositions.get(workspaceEntry.id) ?? workspaceEntry.position)?.reading
+      ?? readingPositions.get(readingKey);
+    readingWindow.scrollTop = position ?? 0;
+    restoreWorkspacePosition();
+  } catch {
+    aboutContent = undefined;
+    if (currentReadingKey !== readingKey) return;
+    const link = readingLink("Open About Symbolic Intelligence", "about.html");
+    link.dataset.aboutPage = "";
+    readingBody.replaceChildren(link);
+  }
 }
 
 function syncSelection(announce = false) {
@@ -434,11 +574,11 @@ function syncSelection(announce = false) {
   const selected = selection(url);
   const { id, entry, pathway, subject } = selected;
   const theme = subject && themeDefinitions[subject];
-  const isIntro = id === section.introId;
-  const title = isIntro ? introTitle : (entry?.title ?? (theme && id.startsWith(subjectPrefix) ? theme.title :
+  const isIntro = id === introId;
+  const title = isIntro ? introTitle : (id === aboutId ? aboutTitle : entry?.title ?? (theme && id.startsWith(subjectPrefix) ? theme.title :
     (pathway?.title ?? catalogue.get(id))));
   if (url.hash && url.hash !== `#${id}`) url.hash = "";
-  readingUrl = entry?.canonicalUrl ?? url.href;
+  readingUrl = entry?.canonicalUrl ?? (id === aboutId ? new URL("about.html", url).href : url.href);
   const readingKey = `${id}:${pathway?.id ?? ""}:${subject ?? ""}`;
 
   if (readingKey !== currentReadingKey) {
@@ -449,6 +589,8 @@ function syncSelection(announce = false) {
 
     if (isIntro) {
       readingBody.replaceChildren(...introContent);
+    } else if (id === aboutId) {
+      void renderAbout(readingKey);
     } else {
       const template = legacyTemplates.get(id);
       if (entry) {
@@ -525,6 +667,11 @@ document.querySelector("#share-reading").addEventListener("click", async () => {
 });
 
 document.querySelector("#copy-reading").addEventListener("click", () => copyLink(readingUrl));
+backButton.addEventListener("click", () => {
+  if (!workspaceEntry.canGoBack || history.state?.workspace?.id !== workspaceEntry.id) return;
+  saveWorkspacePosition();
+  history.back();
+});
 
 document.querySelector(".skip-link").addEventListener("click", (event) => {
   event.preventDefault();
@@ -533,18 +680,35 @@ document.querySelector(".skip-link").addEventListener("click", (event) => {
 
 // In page-scroll mode the catalogue is below the reader. Reveal the reading
 // window on deliberate activation, without moving focus on history traversal.
-main.addEventListener("click", (event) => {
+document.addEventListener("click", (event) => {
   const link = event.target.closest("a[href]");
-  if (!link || link.origin !== location.origin || link.pathname !== location.pathname ||
-      link.target || event.defaultPrevented || event.button !== 0 ||
-      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !link.hash) return;
+  if (!link || link.origin !== location.origin || !workspacePaths.has(link.pathname) ||
+      link.target || link.hasAttribute("download") || event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+  const inlineAbout = isHome && introId !== aboutId && link.pathname.endsWith("/about.html")
+    && !link.hasAttribute("data-about-page");
+  if (link.pathname !== workspacePath && !inlineAbout) {
+    outgoingWorkspaceLink = link;
+    saveWorkspacePosition(outgoingWorkspaceLink);
+    try {
+      sessionStorage.setItem(workspaceHandoff, JSON.stringify({ destination: link.href, from: workspacePath }));
+    } catch {
+      // Ordinary navigation remains available when session storage is disabled.
+    }
+    return;
+  }
 
   const narrow = getComputedStyle(readingWindow).overflowY !== "auto";
   const fromCatalogue = selectionScroll.contains(link);
+  const destination = inlineAbout ? new URL(`#${aboutId}`, location.href).href : link.href;
+  if (!inlineAbout && destination === location.href && !link.hash) return;
   event.preventDefault();
-  if (link.href !== location.href) {
-    history.pushState(null, "", link.href);
+  if (destination !== location.href) {
+    saveWorkspacePosition(link);
+    workspaceEntry = startWorkspaceEntry(true, destination);
     syncSelection(true);
+    updateBackAction();
   }
   if (narrow) readingWindow.focus();
   else if (!link.isConnected) {
@@ -554,7 +718,33 @@ main.addEventListener("click", (event) => {
   }
 });
 
-window.addEventListener("popstate", () => syncSelection(true));
-window.addEventListener("hashchange", () => syncSelection(true));
+function restoreSelection() {
+  if (location.pathname !== workspacePath) return;
+  const entry = history.state?.workspace;
+  if (entry?.id === workspaceEntry.id) {
+    syncSelection(true);
+    return;
+  }
+  saveWorkspacePosition(undefined, false);
+  workspaceEntry = entry ?? startWorkspaceEntry(false);
+  syncSelection(true);
+  updateBackAction();
+  restoreWorkspacePosition();
+}
+
+window.addEventListener("popstate", restoreSelection);
+window.addEventListener("hashchange", restoreSelection);
+window.addEventListener("pagehide", () => {
+  if (history.state?.workspace?.id === workspaceEntry.id) saveWorkspacePosition(outgoingWorkspaceLink);
+});
+window.addEventListener("pageshow", (event) => {
+  outgoingWorkspaceLink = undefined;
+  if (!event.persisted) return;
+  restoreSelection();
+  updateBackAction();
+  restoreWorkspacePosition();
+});
 document.body.classList.add("workspace-enabled");
 syncSelection();
+updateBackAction();
+restoreWorkspacePosition();
