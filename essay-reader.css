@@ -279,13 +279,25 @@ html.reader-open body {
 .essay-reader__content [id] { scroll-margin-block-start: 5rem; }
 
 /* Both direct and immersive essay readers use the same article styles. */
+.essay-reader:has(.essay-reader__article[data-essay-id]),
+.essay-reader__article[data-essay-id],
+.essay-reader__article[data-essay-id] * {
+  box-sizing: border-box;
+}
+
 .essay-reader__article[data-essay-id] {
   --essay-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
   --essay-sans: "Source Sans 3", system-ui, sans-serif;
   --essay-body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
   --essay-leading: 1.75;
   --essay-paragraph-gap: 1em;
+  max-inline-size: calc(46rem + 2 * var(--gutter));
   font: 400 var(--essay-body-size)/var(--essay-leading) var(--essay-serif);
+}
+
+/* Align the header and prose at the same edge, with a shorter measure for continuous reading. */
+.essay-reader__article[data-essay-id] :is(.essay-reader__content, .essay-reader__footer) {
+  max-inline-size: var(--measure);
 }
 
 .essay-reader__article[data-essay-id] h1 {
