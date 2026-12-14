@@ -278,14 +278,14 @@ html.reader-open body {
 
 .essay-reader__content [id] { scroll-margin-block-start: 5rem; }
 
-/* Both direct and immersive essay readers use the same article styles. */
-.essay-reader:has(.essay-reader__article[data-essay-id]),
-.essay-reader__article[data-essay-id],
-.essay-reader__article[data-essay-id] * {
+/* Direct and immersive readers share article styles regardless of document type. */
+.essay-reader:has(.essay-reader__article),
+.essay-reader__article,
+.essay-reader__article * {
   box-sizing: border-box;
 }
 
-.essay-reader__article[data-essay-id] {
+.essay-reader__article {
   --essay-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
   --essay-sans: "Source Sans 3", system-ui, sans-serif;
   --essay-body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
@@ -296,16 +296,16 @@ html.reader-open body {
 }
 
 /* Align the header and prose at the same edge, with a shorter measure for continuous reading. */
-.essay-reader__article[data-essay-id] :is(.essay-reader__content, .essay-reader__footer) {
+.essay-reader__article :is(.essay-reader__content, .essay-reader__footer) {
   max-inline-size: var(--measure);
 }
 
-.essay-reader__article[data-essay-id] h1 {
+.essay-reader__article h1 {
   font: 450 clamp(1.8125rem, 1.35rem + 2.4vw, 2.875rem)/1.1 var(--essay-sans);
   letter-spacing: -0.027em;
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__subtitle {
+.essay-reader__article .essay-reader__subtitle {
   margin: 0.65rem 0 1.05rem;
   font-family: var(--essay-sans);
   font-size: clamp(1.0625rem, 0.98rem + 0.45vw, 1.3125rem);
@@ -313,78 +313,78 @@ html.reader-open body {
   line-height: 1.45;
 }
 
-.essay-reader__article[data-essay-id] :is(.essay-reader__label, .essay-reader__byline, figcaption) {
+.essay-reader__article :is(.essay-reader__label, .essay-reader__byline, figcaption) {
   font: 400 0.9375rem/1.45 var(--essay-sans);
   color: var(--secondary);
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__label {
+.essay-reader__article .essay-reader__label {
   margin-block-end: 0.65rem;
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__content p {
+.essay-reader__article .essay-reader__content p {
   margin-block-end: var(--essay-paragraph-gap);
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__content :is(blockquote, li) > p:last-child {
+.essay-reader__article .essay-reader__content :is(blockquote, li) > p:last-child {
   margin-block-end: 0;
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__content :is(ul, ol) {
+.essay-reader__article .essay-reader__content :is(ul, ol) {
   margin-block: 0 var(--essay-paragraph-gap);
   padding-inline-start: 1.45em;
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__content li + li {
+.essay-reader__article .essay-reader__content li + li {
   margin-block-start: 0.3em;
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__content blockquote {
+.essay-reader__article .essay-reader__content blockquote {
   color: var(--secondary);
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__content :is(h2, h3, h4, h5, h6) {
+.essay-reader__article .essay-reader__content :is(h2, h3, h4, h5, h6) {
   margin: 1.65em 0 0.5em;
   font-weight: 400;
   line-height: 1.25;
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__content h2 {
+.essay-reader__article .essay-reader__content h2 {
   font-size: 1.38em;
   font-style: normal;
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__content :is(h3, h4, h5, h6) {
+.essay-reader__article .essay-reader__content :is(h3, h4, h5, h6) {
   font-size: 1.16em;
   font-style: italic;
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__content :is(h4, h5, h6) {
+.essay-reader__article .essay-reader__content :is(h4, h5, h6) {
   font-size: 1.05em;
 }
 
 /* Retain the source's emphasis markup while giving headings a shared weight. */
-.essay-reader__article[data-essay-id] .essay-reader__content :is(h2, h3, h4, h5, h6) :is(b, strong) {
+.essay-reader__article .essay-reader__content :is(h2, h3, h4, h5, h6) :is(b, strong) {
   font-weight: inherit;
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__content .essay-reader__division {
+.essay-reader__article .essay-reader__content .essay-reader__division {
   font-size: 1.16em;
   font-style: italic;
   color: var(--secondary);
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__content :is(.essay-reader__number, .essay-reader__references-label) {
+.essay-reader__article .essay-reader__content :is(.essay-reader__number, .essay-reader__references-label) {
   font: 500 0.9375rem/1.4 var(--essay-sans);
   color: var(--secondary);
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__content .essay-reader__intro-label {
+.essay-reader__article .essay-reader__content .essay-reader__intro-label {
   margin-block-end: 0.5em;
   color: var(--secondary);
 }
 
-.essay-reader__article[data-essay-id] .essay-reader__content .essay-reader__reflection {
+.essay-reader__article .essay-reader__content .essay-reader__reflection {
   margin: 0 0 var(--essay-paragraph-gap);
   font: inherit;
   font-style: italic;

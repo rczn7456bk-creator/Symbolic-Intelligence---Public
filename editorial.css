@@ -112,6 +112,13 @@
   max-inline-size: 100%;
 }
 
+.reader #reading-body .collection-illustration img {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  margin-inline: auto;
+}
+
 /* Above the previous workspace cap, allow media to use the wider reader.
    The editorial measure continues to limit the prose and captions. */
 @container reading-workspace (inline-size > 74rem) {

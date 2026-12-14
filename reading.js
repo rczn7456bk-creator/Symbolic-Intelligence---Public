@@ -248,7 +248,7 @@ function publicationImage(image, thumbnail = false) {
   img.alt = thumbnail ? "" : image.alt;
   img.width = source.width;
   img.height = source.height;
-  img.loading = thumbnail ? "lazy" : "eager";
+  img.loading = thumbnail ? "lazy" : (image.loading ?? "eager");
   img.decoding = "async";
   if (source.srcset) img.srcset = source.srcset;
   if (source.sizes) img.sizes = source.sizes;
@@ -400,6 +400,53 @@ function relatedReadings(entries) {
   return linkList(entries.map((entry) => ({
     label: `${entry.title} (${entry.status})`, href: publicationRoute(entry),
   })));
+}
+
+function renderCollectionFeatures(features) {
+  const selectedIds = new Set();
+  return features.map((feature) => {
+    const section = element("section");
+    section.append(element("h2", feature.heading), element("p", feature.text, "publication-prose"));
+    const { orderBy } = feature;
+    const candidates = orderBy
+      ? entries.filter((entry) => entry.status === "Published" && entry.fullEssay &&
+        entry.collections.includes(archiveId) && entry[orderBy])
+        .sort((a, b) => b[orderBy].localeCompare(a[orderBy]) ||
+          (a.publishedOn ?? "").localeCompare(b.publishedOn ?? ""))
+      : feature.entries.map((id) => allEntriesById.get(id)).filter(Boolean);
+    const featured = candidates.filter(({ id }) => !selectedIds.has(id));
+    for (const entry of orderBy ? featured.slice(0, 2) : featured) {
+      selectedIds.add(entry.id);
+      const label = entry.fullDocument ? `${entry.title} — ${entry.type}` : entry.title;
+      const link = readingLink(label, entry.fullEssay ?? entry.fullDocument ?? publicationRoute(entry));
+      if (entry.fullEssay) link.dataset.fullEssay = entry.id;
+      const heading = element("h3");
+      heading.append(link);
+      section.append(heading);
+      const metadata = element("p", "", "publication-metadata");
+      if (entry.publishedOn) {
+        const date = element("time", entry.publishedOn);
+        date.dateTime = entry.publishedOn;
+        metadata.append("Originally published ", date);
+      }
+      if (orderBy === "archiveIntegratedOn") {
+        const date = element("time", entry.archiveIntegratedOn);
+        date.dateTime = entry.archiveIntegratedOn;
+        metadata.append(metadata.hasChildNodes() ? " · " : "", "Archive integration recorded ", date);
+      }
+      if (entry.kind === "research" && entry.type && !entry.fullDocument) {
+        metadata.append([entry.type, entry.status].filter(Boolean).join(" · "));
+      }
+      if (metadata.hasChildNodes()) section.append(metadata);
+      if (entry.summary) section.append(element("p", entry.summary, "publication-prose"));
+      if (entry.featureImage) {
+        const figure = element("figure", "", "collection-illustration");
+        figure.append(publicationImage({ ...entry.featureImage, loading: "lazy" }));
+        section.append(figure);
+      }
+    }
+    return section;
+  });
 }
 
 function renderSubject(id) {
@@ -626,6 +673,7 @@ function syncSelection(announce = false) {
           ...[pathway.conclusion.text, ...(pathway.conclusion.paragraphs ?? [])]
             .map((text) => element("p", text, "publication-prose")),
         );
+        if (pathway.features) body.push(...renderCollectionFeatures(pathway.features));
         readingBody.replaceChildren(...body);
       } else if (template) readingBody.replaceChildren(template.content.cloneNode(true));
       else readingBody.replaceChildren(...renderSubject(id));
