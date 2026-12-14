@@ -582,7 +582,7 @@ body {
     grid-template-rows: auto auto minmax(0, 1fr);
   }
 
-  .selection-panel {
+  .selection-panel:not([hidden]) {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
   }

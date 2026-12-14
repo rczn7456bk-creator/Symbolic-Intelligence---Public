@@ -1,3 +1,57 @@
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("assets/fonts/source-sans-3-normal-latin-ext.woff2") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("assets/fonts/source-sans-3-normal-latin.woff2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/source-serif-4-italic-latin-ext.woff2") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/source-serif-4-italic-latin.woff2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/source-serif-4-normal-latin-ext.woff2") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/source-serif-4-normal-latin.woff2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 .essay-reader [hidden] { display: none !important; }
 
 .essay-page {
@@ -223,3 +277,103 @@ html.reader-open body {
 }
 
 .essay-reader__content [id] { scroll-margin-block-start: 5rem; }
+
+/* Both direct and immersive essay readers use the same article styles. */
+.essay-reader__article[data-essay-id] {
+  --essay-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --essay-sans: "Source Sans 3", system-ui, sans-serif;
+  --essay-body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
+  --essay-leading: 1.75;
+  --essay-paragraph-gap: 1em;
+  font: 400 var(--essay-body-size)/var(--essay-leading) var(--essay-serif);
+}
+
+.essay-reader__article[data-essay-id] h1 {
+  font: 450 clamp(1.8125rem, 1.35rem + 2.4vw, 2.875rem)/1.1 var(--essay-sans);
+  letter-spacing: -0.027em;
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__subtitle {
+  margin: 0.65rem 0 1.05rem;
+  font-family: var(--essay-sans);
+  font-size: clamp(1.0625rem, 0.98rem + 0.45vw, 1.3125rem);
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.essay-reader__article[data-essay-id] :is(.essay-reader__label, .essay-reader__byline, figcaption) {
+  font: 400 0.9375rem/1.45 var(--essay-sans);
+  color: var(--secondary);
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__label {
+  margin-block-end: 0.65rem;
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__content p {
+  margin-block-end: var(--essay-paragraph-gap);
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__content :is(blockquote, li) > p:last-child {
+  margin-block-end: 0;
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__content :is(ul, ol) {
+  margin-block: 0 var(--essay-paragraph-gap);
+  padding-inline-start: 1.45em;
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__content li + li {
+  margin-block-start: 0.3em;
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__content blockquote {
+  color: var(--secondary);
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__content :is(h2, h3, h4, h5, h6) {
+  margin: 1.65em 0 0.5em;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__content h2 {
+  font-size: 1.38em;
+  font-style: normal;
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__content :is(h3, h4, h5, h6) {
+  font-size: 1.16em;
+  font-style: italic;
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__content :is(h4, h5, h6) {
+  font-size: 1.05em;
+}
+
+/* Retain the source's emphasis markup while giving headings a shared weight. */
+.essay-reader__article[data-essay-id] .essay-reader__content :is(h2, h3, h4, h5, h6) :is(b, strong) {
+  font-weight: inherit;
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__content .essay-reader__division {
+  font-size: 1.16em;
+  font-style: italic;
+  color: var(--secondary);
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__content :is(.essay-reader__number, .essay-reader__references-label) {
+  font: 500 0.9375rem/1.4 var(--essay-sans);
+  color: var(--secondary);
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__content .essay-reader__intro-label {
+  margin-block-end: 0.5em;
+  color: var(--secondary);
+}
+
+.essay-reader__article[data-essay-id] .essay-reader__content .essay-reader__reflection {
+  margin: 0 0 var(--essay-paragraph-gap);
+  font: inherit;
+  font-style: italic;
+}

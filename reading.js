@@ -55,6 +55,7 @@ const introId = main.dataset.introId ?? section.introId;
 const aboutId = "about-symbolic-intelligence";
 const aboutTitle = "About Symbolic Intelligence";
 const isHome = main.dataset.workspace === "home";
+const isEssays = main.dataset.workspace === "essays";
 const introSection = main.firstElementChild;
 const introHeading = introSection.querySelector("h1");
 const introTitle = introHeading.textContent;
@@ -72,7 +73,7 @@ const kinds = { essays: "essay", papers: "paper", project: "project", research: 
 const entries = publications.filter((entry) => entry.kind === kinds[main.dataset.workspace] && !entry.fullDocument);
 const allEntriesById = new Map(publications.map((entry) => [entry.id, entry]));
 const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
-const collections = main.dataset.workspace === "essays" ? collectionDefinitions : [];
+const collections = isEssays ? collectionDefinitions : [];
 const archiveId = "published-archive";
 const theoryId = "developing-theory";
 const subjectPrefix = "theory-";
@@ -141,8 +142,12 @@ if (section.emptyText && catalogue.size === 0) {
 }
 
 const pathwayPanel = document.querySelector(".pathway-panel");
-const pathwayLinks = new Map(collectionDefinitions.map(({ id, title }) => {
-  const row = catalogueRow(title, `essays.html#${id}`, false);
+const pathwayOptions = isEssays
+  ? [{ id: introId, title: "Essays introduction" }, ...collections]
+  : collectionDefinitions;
+const pathwayLinks = new Map(pathwayOptions.map(({ id, title }) => {
+  const href = isEssays && id === introId ? "essays.html" : `essays.html#${id}`;
+  const row = catalogueRow(title, href, false);
   pathwayPanel.querySelector(".pathway-list").append(row);
   return [id, row.firstElementChild];
 }));
@@ -420,6 +425,7 @@ function selection(url) {
     const known = catalogue.has(hash) || (isHome && hash === aboutId);
     return { id: known ? hash : introId, entry, subject: linkedSubject };
   }
+  if (!hash || hash === introId) return { id: introId };
 
   const subjectId = hash.startsWith(subjectPrefix) ? hash.slice(subjectPrefix.length) : "";
   const subject = Object.hasOwn(themeDefinitions, subjectId) ? subjectId : null;
@@ -460,11 +466,13 @@ function renderCatalogue({ id, entry, pathway, subject }) {
   currentCatalogue = key;
   const contextualTheory = pathway?.id === theoryId || (!pathway && subject);
   const activePathway = pathway?.id ?? (contextualTheory ? theoryId : null);
-  pathwayPanel.hidden = !activePathway;
+  const isEssaysIntro = isEssays && id === introId;
+  pathwayPanel.hidden = !activePathway && !isEssaysIntro;
+  selectionPanel.hidden = isEssaysIntro;
   selectionPanel.classList.toggle("contextual-contents", Boolean(activePathway));
   selectionTitle.textContent = activePathway ? "Contents" : section.catalogueTitle;
   for (const [pathwayId, link] of pathwayLinks) {
-    if (pathwayId === activePathway) link.setAttribute("aria-current", "true");
+    if (pathwayId === (isEssaysIntro ? introId : activePathway)) link.setAttribute("aria-current", "true");
     else link.removeAttribute("aria-current");
   }
   const rows = [];
@@ -500,7 +508,7 @@ function renderCatalogue({ id, entry, pathway, subject }) {
         : [item.track, item.status].filter(Boolean).join(" · ");
       rows.push(catalogueRow(item.title, publicationRoute(item, pathway.id), item === entry, item, details));
     }
-  } else {
+  } else if (!isEssaysIntro) {
     const primary = introId === aboutId ? [section.introId, "Symbolic Intelligence"] : [introId, introTitle];
     const activeId = id === aboutId ? section.introId : id;
     for (const [itemId, title] of [primary, ...catalogue]) {
