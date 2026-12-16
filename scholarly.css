@@ -511,4 +511,24 @@ html:has(.scholarly-overlay[open]) { overflow: hidden; }
 @media (max-width: 42rem) {
   .scholarly-page [data-document-reader] .scholarly-masthead { background-position: 59% 53%; }
   .scholarly-page .scholarly-share { background-position: 30% 30%; }
+
+  .scholarly-page [data-document-reader] .scholarly-masthead-subtitle {
+    position: relative;
+    isolation: isolate;
+    inline-size: fit-content;
+  }
+
+  /* Feather the contrast layer around the subtitle without shading the masthead. */
+  .scholarly-page [data-document-reader] .scholarly-masthead-subtitle::before {
+    content: "";
+    position: absolute;
+    inset: -0.5rem -0.625rem;
+    z-index: -1;
+    pointer-events: none;
+    background: rgb(3 18 24 / 32%);
+    mask-image: linear-gradient(90deg, transparent, #000 0.625rem,
+        #000 calc(100% - 0.625rem), transparent),
+      linear-gradient(180deg, transparent, #000 0.5rem, #000 calc(100% - 0.5rem), transparent);
+    mask-composite: intersect;
+  }
 }
