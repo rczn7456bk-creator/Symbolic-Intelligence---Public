@@ -436,6 +436,7 @@ html:has(.scholarly-overlay[open]) { overflow: hidden; }
 
 .scholarly-page [data-document-reader] .scholarly-utilities {
   margin-block-start: 0;
+  border-block-start-color: transparent;
 }
 
 .scholarly-page [data-document-reader] .scholarly-utilities button {
