@@ -207,7 +207,10 @@ function renderScholarlySection(article) {
       const label = item ? `${slot === "previous" ? "Previous" : "Next"} section, ${scholarlySectionLabel(item)}` : text;
       const control = path ? scholarlyLink(text, path) : scholarlyElement("span");
       control.className = `scholarly-nav-${slot}`;
-      if (path && item) control.setAttribute("aria-label", label);
+      if (path && item) {
+        control.setAttribute("aria-label", label);
+        separateScholarlyDirection(control);
+      }
       if (!path) {
         const unavailable = scholarlyElement("span", text);
         unavailable.setAttribute("aria-hidden", "true");
@@ -261,6 +264,18 @@ function renderScholarlySection(article) {
   ], [], "Discussion pending");
   article.replaceChildren(masthead, sectionBody, field, share);
   enableScholarlyAnchors(article);
+}
+
+function separateScholarlyDirection(control) {
+  const text = control.textContent.trim();
+  const back = text.startsWith("← ");
+  if (!back && !text.endsWith(" →")) return;
+
+  const arrow = scholarlyElement("span", back ? "←" : "→");
+  arrow.setAttribute("aria-hidden", "true");
+  const label = scholarlyElement("span", back ? text.slice(2) : text.slice(0, -2), "scholarly-nav-label");
+  control.classList.add("scholarly-directional");
+  control.replaceChildren(...(back ? [arrow, " ", label] : [label, " ", arrow]));
 }
 
 function createScholarlyMasthead(title, subtitle, byline, navigation, artwork) {

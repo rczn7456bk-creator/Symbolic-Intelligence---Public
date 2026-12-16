@@ -98,6 +98,7 @@ function enhanceScholarlyDocument(article, reader, canonical, returnControl, sig
 
   const navigation = scholarlyElement("nav", "", "scholarly-section-nav scholarly-document-nav");
   navigation.setAttribute("aria-label", "Document navigation");
+  separateScholarlyDirection(returnControl);
   navigation.append(returnControl);
   const published = scholarlyElement("p", identity.author, "scholarly-byline");
   if (date) published.append(" · ", date.cloneNode(true));

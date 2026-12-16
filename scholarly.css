@@ -3,6 +3,13 @@
 .scholarly-landing {
   --scholarly-sans: "Source Sans 3", system-ui, sans-serif;
   --scholarly-ivory: #fff1d6;
+  /* Tint the site navigation cyan to maintain contrast over reader artwork. */
+  --scholarly-link-cyan: #c5eff5;
+  --scholarly-link-blue: #0054ab;
+  --scholarly-link-hover: var(--scholarly-link-blue);
+  --scholarly-silver-glow: 0 0 0.13em #82aeda80;
+  --scholarly-link-glow: var(--scholarly-silver-glow);
+  --scholarly-focus-ring: #ffe6b5;
   --scholarly-parchment: #f3e8d4;
   --scholarly-ink: #30271c;
   --scholarly-rule: #cdb899;
@@ -10,6 +17,7 @@
 }
 
 .scholarly-page :is(#scholarly-reader, [data-document-reader]) {
+  --scholarly-prose-measure: var(--measure);
   max-inline-size: none;
   padding: 0;
 }
@@ -31,6 +39,8 @@
 .scholarly-masthead,
 .scholarly-share {
   color: var(--scholarly-ivory);
+  --scholarly-link-hover: var(--scholarly-link-cyan);
+  --scholarly-link-glow: none;
   background: var(--scholarly-atmosphere);
   font-family: var(--scholarly-sans);
 }
@@ -53,10 +63,15 @@
   padding-block: clamp(1.25rem, 3.8vw, 2.2rem) 0.6rem;
 }
 
-/* Extend only manuscript prose and figures toward the right on desktop. */
+.scholarly-page :is(#scholarly-reader, [data-document-reader]) .essay-reader__content,
+.scholarly-page [data-document-reader] .scholarly-utilities {
+  max-inline-size: var(--scholarly-prose-measure);
+}
+
+/* Widen the manuscript measure, including the rule that follows its edges. */
 @media (min-width: 56rem) {
-  .scholarly-page :is(#scholarly-reader, [data-document-reader]) .essay-reader__content {
-    max-inline-size: calc(var(--measure) * 1.08);
+  .scholarly-page :is(#scholarly-reader, [data-document-reader]) {
+    --scholarly-prose-measure: calc(var(--measure) * 1.08);
   }
 }
 
@@ -138,6 +153,13 @@
   color: inherit;
   text-underline-offset: 0.18em;
 }
+
+.scholarly-page .scholarly-section-nav .scholarly-directional {
+  text-decoration-line: none;
+}
+
+.scholarly-section-nav .scholarly-directional:not(.essay-reader__return) { gap: 0.25em; }
+.scholarly-nav-label { text-decoration-line: underline; }
 
 .scholarly-nav-previous { grid-column: 1; justify-self: start; }
 .scholarly-nav-contents { grid-column: 2; justify-self: center; text-align: center; }
@@ -300,7 +322,7 @@
   text-underline-offset: 0.2em;
 }
 
-.scholarly-page :is(.scholarly-share :is(button, a), .scholarly-masthead a):is(:hover, :focus-visible) {
+.scholarly-page .scholarly-share button:is(:hover, :focus-visible) {
   color: #fff;
   outline-color: currentColor;
   background: #0b242c66;
@@ -341,7 +363,12 @@
   text-underline-offset: 0.2em;
 }
 
-.scholarly-utilities button:hover { color: var(--editorial-link); }
+.scholarly-landing .scholarly-utilities {
+  --scholarly-link-hover: var(--scholarly-link-cyan);
+  --scholarly-link-glow: none;
+  /* Keep the spacing below the controls while drawing only the upper rule. */
+  border-block-end-color: transparent;
+}
 
 .reader #reading-body .scholarly-artwork { margin: 0; max-inline-size: var(--editorial-measure); }
 
@@ -351,6 +378,8 @@
 }
 
 .scholarly-overlay {
+  --scholarly-link-hover: var(--scholarly-link-blue);
+  --scholarly-link-glow: var(--scholarly-silver-glow);
   position: fixed;
   box-sizing: border-box;
   inline-size: min(39rem, calc(100% - 2rem));
@@ -394,7 +423,7 @@
 }
 
 .reader #reading-body .scholarly-overlay :is(a, button) { color: #574021; }
-.reader #reading-body .scholarly-overlay :is(a, button):hover { color: #143f51; }
+.reader #reading-body .scholarly-overlay button:hover { color: #143f51; }
 
 .scholarly-overlay-content > :first-child { margin-block-start: 0; }
 .scholarly-overlay-content > :is(section, details) + :is(section, details) { border-block-start: 1px solid var(--scholarly-rule); }
@@ -446,6 +475,8 @@ html:has(.scholarly-overlay[open]) { overflow: hidden; }
 }
 
 .scholarly-page [data-document-reader] .scholarly-utilities {
+  /* Resolve the rule's ch measure in the same serif face as the prose. */
+  font: inherit;
   margin-block-start: 0;
   border-block-start-color: transparent;
 }
@@ -470,6 +501,44 @@ html:has(.scholarly-overlay[open]) { overflow: hidden; }
 
 .scholarly-page .scholarly-masthead h1[data-reader-initial-focus="keyboard"] {
   outline-color: var(--scholarly-ivory);
+}
+
+.scholarly-page :is(.scholarly-masthead .scholarly-section-nav :is(a, button), .scholarly-share a):focus-visible,
+.scholarly-landing .scholarly-utilities > button:focus-visible {
+  outline: 2px solid var(--scholarly-focus-ring);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  :is(.scholarly-page, .scholarly-landing) :is(
+    .scholarly-section-nav > a, .scholarly-document-nav > button, .scholarly-utilities > button,
+    .scholarly-share a, .scholarly-field :is(a, summary), .scholarly-overlay :is(a, summary)
+  ):hover,
+  .reader #reading-body .scholarly-overlay a:hover {
+    color: var(--scholarly-link-hover);
+    background: transparent;
+    box-shadow: none;
+    text-shadow: var(--scholarly-link-glow);
+    text-decoration-line: underline;
+    text-decoration-thickness: 0.12em;
+  }
+
+  .scholarly-page .scholarly-section-nav .scholarly-directional:hover {
+    text-decoration-line: none;
+  }
+
+  .scholarly-directional:hover > .scholarly-nav-label {
+    text-decoration-thickness: 0.12em;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.scholarly-page, .scholarly-landing) :is(
+    .scholarly-section-nav > a, .scholarly-document-nav > button, .scholarly-utilities > button,
+    .scholarly-share a, .scholarly-field :is(a, summary), .scholarly-overlay :is(a, summary)
+  ) {
+    transition: color 140ms ease;
+  }
 }
 
 /* Convergence is the universal masthead default. A document can supply its own artwork. */
