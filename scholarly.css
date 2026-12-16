@@ -145,6 +145,8 @@
   margin-block-end: 1.25em;
 }
 
+#scholarly-reader .essay-reader__header { border-block-end-color: transparent; }
+
 .scholarly-page .essay-reader__header h1 { margin-block: 0 0.35rem; }
 
 .scholarly-section-body:has(.scholarly-section-ordinal) {
