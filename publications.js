@@ -61,6 +61,21 @@ const publicationCollections = [
       "The essays presented here can be approached sequentially or explored through their interconnected themes. Their relationships provide multiple points of entry into an evolving intellectual landscape rather than a single prescribed path through a completed theory.",
       "The larger purpose of this undertaking is to understand the conditions of human cognition and to investigate how emerging technologies might support its continued development, coherence and adaptive capacity....",
     ],
+    composition: {
+      id: "architecture-of-thought-composition",
+      title: "The Architecture of Thought",
+      subtitle: "Scaffolding the Mind",
+      author: "Davida Sefireth",
+      status: "Developmental composition",
+      description: "The Architecture of Thought is the principal composition in the developing book. It takes up the relationship between lived experience, the formation of structure, and the role of language in shaping thought.",
+      scope: "The current outline moves from embodied experience to the structures through which meaning becomes intelligible, then to the ways language articulates and sustains those structures.",
+      themes: ["embodiment", "meaning", "constraint", "symbolic-recursion"],
+      sourceArtifactId: "substack-185517169",
+      artwork: {
+        src: "assets/essays/architecture-of-thought/01.png", width: 1024, height: 1024,
+        alt: "A stained-glass pattern joins human faces, silhouettes, and fragments of red and blue light.",
+      },
+    },
     conclusion: {
       heading: "An Evolving Inquiry",
       text: "The essays presented here are not intended as definitive formulations or final statements of a completed theory. They represent successive articulations of an evolving understanding, each expressing what has become intelligible at a particular stage of inquiry.",

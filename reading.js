@@ -462,6 +462,68 @@ function collectionHas(entry, id) {
   return id === theoryId ? entry.themes.some((theme) => themeDefinitions[theme]) : entry.collections.includes(id);
 }
 
+function compositionRoute(composition) {
+  return `essays.html#${composition.id}`;
+}
+
+function compositionDetails(composition) {
+  const bar = element("div", "", "scholarly-utilities");
+  const button = element("button", "Details");
+  button.type = "button";
+  button.setAttribute("aria-haspopup", "dialog");
+  const dialog = element("dialog", "", "scholarly-overlay");
+  dialog.setAttribute("aria-labelledby", "composition-details-title");
+  const heading = element("h2", "Details");
+  heading.id = "composition-details-title";
+  const close = element("button", "Close");
+  close.type = "button";
+  close.autofocus = true;
+  const header = element("header");
+  header.append(heading, close);
+  const content = element("div", "", "scholarly-overlay-content");
+  const metadata = element("dl");
+  for (const [label, value] of [
+    ["Author", composition.author],
+    ["Status", composition.status],
+  ]) {
+    metadata.append(element("dt", label), element("dd", value));
+  }
+  content.append(metadata);
+  dialog.append(header, content);
+  button.addEventListener("click", () => dialog.showModal());
+  close.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => button.focus({ preventScroll: true }));
+  bar.append(button, dialog);
+  return bar;
+}
+
+function renderComposition(composition) {
+  const subtitle = element("p", "", "publication-subtitle");
+  subtitle.append(element("em", composition.subtitle));
+  const artwork = element("figure", "", "collection-illustration scholarly-artwork");
+  artwork.append(publicationImage(composition.artwork));
+  const themeLinks = composition.themes.map((id) => ({
+    label: themeDefinitions[id].title, href: `essays.html#${subjectPrefix}${id}`,
+  }));
+  const source = allEntriesById.get(composition.sourceArtifactId);
+  const original = element("p");
+  original.append(readingLink("View the original published essay in the Archive", publicationRoute(source, archiveId)));
+  return [
+    subtitle,
+    element("p", composition.author, "scholarly-byline"),
+    compositionDetails(composition),
+    artwork,
+    element("h2", composition.status),
+    element("p", composition.description, "publication-prose"),
+    element("h2", "Intellectual scope and key themes"),
+    element("p", composition.scope, "publication-prose"),
+    linkList(themeLinks),
+    element("h2", "Publication history"),
+    element("p", "The original essay was published on Substack in January 2026. This composition is a separate work in development.", "publication-prose"),
+    original,
+  ];
+}
+
 function selection(url) {
   const hash = url.hash.slice(1);
   const entry = entriesById.get(hash);
@@ -473,6 +535,8 @@ function selection(url) {
     return { id: known ? hash : introId, entry, subject: linkedSubject };
   }
   if (!hash || hash === introId) return { id: introId };
+  const compositionPathway = collections.find(({ composition }) => composition?.id === hash);
+  if (compositionPathway) return { id: hash, pathway: compositionPathway, composition: compositionPathway.composition };
 
   const subjectId = hash.startsWith(subjectPrefix) ? hash.slice(subjectPrefix.length) : "";
   const subject = Object.hasOwn(themeDefinitions, subjectId) ? subjectId : null;
@@ -545,6 +609,10 @@ function renderCatalogue({ id, entry, pathway, subject }) {
       rows.push(catalogueRow(entry.title, publicationRoute(entry, theoryId), true, entry));
     }
   } else if (pathway) {
+    if (pathway.composition) {
+      const { composition } = pathway;
+      rows.push(catalogueRow(composition.title, compositionRoute(composition), id === composition.id, null, composition.subtitle));
+    }
     const members = entries.filter((item) => collectionHas(item, pathway.id) || item === entry);
     if (pathway.id === archiveId) {
       members.sort((a, b) => (b.publishedOn ?? "").localeCompare(a.publishedOn ?? ""));
@@ -627,10 +695,10 @@ function syncSelection(announce = false) {
   // this workspace. Its history entries must leave catalogue state untouched.
   if (url.pathname !== workspacePath) return;
   const selected = selection(url);
-  const { id, entry, pathway, subject } = selected;
+  const { id, entry, pathway, subject, composition } = selected;
   const theme = subject && themeDefinitions[subject];
   const isIntro = id === introId;
-  const title = isIntro ? introTitle : (id === aboutId ? aboutTitle : entry?.title ?? (theme && id.startsWith(subjectPrefix) ? theme.title :
+  const title = isIntro ? introTitle : (id === aboutId ? aboutTitle : composition?.title ?? entry?.title ?? (theme && id.startsWith(subjectPrefix) ? theme.title :
     (pathway?.title ?? catalogue.get(id))));
   if (url.hash && url.hash !== `#${id}`) url.hash = "";
   readingUrl = entry?.canonicalUrl ?? (id === aboutId ? new URL("about.html", url).href : url.href);
@@ -640,12 +708,15 @@ function syncSelection(announce = false) {
     if (currentReadingKey) readingPositions.set(currentReadingKey, readingWindow.scrollTop);
     currentReadingKey = readingKey;
     readingTitle.textContent = title;
+    readingWindow.classList.toggle("scholarly-landing", Boolean(composition));
     document.title = isIntro ? siteTitle : `${title} | Symbolic Intelligence`;
 
     if (isIntro) {
       readingBody.replaceChildren(...introContent);
     } else if (id === aboutId) {
       void renderAbout(readingKey);
+    } else if (composition) {
+      readingBody.replaceChildren(...renderComposition(composition));
     } else {
       const template = legacyTemplates.get(id);
       if (entry) {
