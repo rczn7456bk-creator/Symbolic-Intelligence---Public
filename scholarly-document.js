@@ -158,6 +158,7 @@ function enhanceScholarlyDocument(article, reader, canonical, returnControl, sig
   const links = [...footer.querySelectorAll("a[href]")];
   const sharing = createScholarlyShare([["document", identity.title, null, canonical]], links);
   reader.classList.add("scholarly-page");
+  applyScholarlyReaderPreview(reader);
   article.dataset.documentReader = identity.type;
   const children = [masthead, shell];
   if (noteIds.length || referenceIds.length) {

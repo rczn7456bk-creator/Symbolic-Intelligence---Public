@@ -436,3 +436,42 @@ html:has(.scholarly-overlay[open]) { overflow: hidden; }
 .scholarly-page .scholarly-masthead h1[data-reader-initial-focus="keyboard"] {
   outline-color: var(--scholarly-ivory);
 }
+
+/* Opt-in comparison layouts. The manuscript inset keeps its original measure. */
+.scholarly-page[data-scholarly-reader-preview="a"] {
+  --scholarly-surface-max: 62.64rem;
+}
+
+.scholarly-page[data-scholarly-reader-preview="b"] {
+  --scholarly-surface-max: 64.96rem;
+  --scholarly-right-bias: 0.3;
+}
+
+@media (min-width: 42.001rem) {
+  .scholarly-page[data-scholarly-reader-preview] {
+    inline-size: min(var(--scholarly-surface-max), calc(100% - 2rem));
+  }
+
+  .scholarly-page[data-scholarly-reader-preview] .scholarly-inset {
+    --scholarly-inset-limit: calc(46rem + 2 * var(--gutter));
+    --scholarly-inset-start: max(0px, calc((100% - var(--scholarly-inset-limit)) / 2
+      - max(0px, (100% - 58rem) * var(--scholarly-right-bias, 0))));
+    margin-inline-start: var(--scholarly-inset-start);
+  }
+
+  .scholarly-page[data-scholarly-reader-preview] .scholarly-masthead .scholarly-inset {
+    inline-size: auto;
+    max-inline-size: none;
+    margin-inline-end: var(--scholarly-inset-start);
+  }
+}
+
+.scholarly-page[data-scholarly-reader-preview] .scholarly-masthead .scholarly-masthead-title {
+  font-size: calc(clamp(1.9rem, 1.05rem + 3vw, 3.1rem) - 0.125rem);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.scholarly-page[data-scholarly-reader-preview] .scholarly-masthead .scholarly-byline {
+  margin-block-start: 0.95rem;
+}
