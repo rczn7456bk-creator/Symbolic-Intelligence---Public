@@ -53,6 +53,26 @@
   padding-block: clamp(1.25rem, 3.8vw, 2.2rem) 0.6rem;
 }
 
+/* Expand the paper while keeping the manuscript column and favoring the right margin. */
+@media (min-width: 42.001rem) {
+  .scholarly-page {
+    inline-size: min(64.96rem, calc(100% - 2rem));
+  }
+
+  .scholarly-page .scholarly-inset {
+    --scholarly-inset-limit: calc(46rem + 2 * var(--gutter));
+    --scholarly-inset-start: max(0px, calc((100% - var(--scholarly-inset-limit)) / 2
+      - max(0px, (100% - 58rem) * 0.3)));
+    margin-inline-start: var(--scholarly-inset-start);
+  }
+
+  .scholarly-page .scholarly-masthead .scholarly-inset {
+    inline-size: auto;
+    max-inline-size: none;
+    margin-inline-end: var(--scholarly-inset-start);
+  }
+}
+
 .scholarly-masthead-title,
 .reader .reading-window.scholarly-landing #reading-title {
   max-inline-size: none;
@@ -63,6 +83,11 @@
 }
 
 .scholarly-masthead-title { text-wrap: wrap; }
+
+.scholarly-page .scholarly-masthead-title {
+  font: 400 calc(clamp(1.9rem, 1.05rem + 3vw, 3.1rem) - 0.125rem)/1.15 var(--scholarly-sans);
+  letter-spacing: -0.024em;
+}
 
 .scholarly-masthead-subtitle,
 .reader .scholarly-landing #reading-body .publication-subtitle {
@@ -82,6 +107,8 @@
   color: #eee4cf;
   font: 400 0.9375rem/1.4 var(--scholarly-sans);
 }
+
+.scholarly-masthead .scholarly-byline { margin-block-start: 0.95rem; }
 
 .scholarly-section-nav {
   display: grid;
@@ -395,12 +422,6 @@ html:has(.scholarly-overlay[open]) { overflow: hidden; }
 }
 
 /* The same masthead and utilities sit on the light reader in standalone documents. */
-.scholarly-page .essay-reader__article h1.scholarly-masthead-title {
-  margin: 0;
-  font: 550 clamp(1.9rem, 1.05rem + 3vw, 3.1rem)/1.1 var(--scholarly-sans);
-  letter-spacing: -0.024em;
-}
-
 .scholarly-page .scholarly-document-nav {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -435,43 +456,4 @@ html:has(.scholarly-overlay[open]) { overflow: hidden; }
 
 .scholarly-page .scholarly-masthead h1[data-reader-initial-focus="keyboard"] {
   outline-color: var(--scholarly-ivory);
-}
-
-/* Opt-in comparison layouts. The manuscript inset keeps its original measure. */
-.scholarly-page[data-scholarly-reader-preview="a"] {
-  --scholarly-surface-max: 62.64rem;
-}
-
-.scholarly-page[data-scholarly-reader-preview="b"] {
-  --scholarly-surface-max: 64.96rem;
-  --scholarly-right-bias: 0.3;
-}
-
-@media (min-width: 42.001rem) {
-  .scholarly-page[data-scholarly-reader-preview] {
-    inline-size: min(var(--scholarly-surface-max), calc(100% - 2rem));
-  }
-
-  .scholarly-page[data-scholarly-reader-preview] .scholarly-inset {
-    --scholarly-inset-limit: calc(46rem + 2 * var(--gutter));
-    --scholarly-inset-start: max(0px, calc((100% - var(--scholarly-inset-limit)) / 2
-      - max(0px, (100% - 58rem) * var(--scholarly-right-bias, 0))));
-    margin-inline-start: var(--scholarly-inset-start);
-  }
-
-  .scholarly-page[data-scholarly-reader-preview] .scholarly-masthead .scholarly-inset {
-    inline-size: auto;
-    max-inline-size: none;
-    margin-inline-end: var(--scholarly-inset-start);
-  }
-}
-
-.scholarly-page[data-scholarly-reader-preview] .scholarly-masthead .scholarly-masthead-title {
-  font-size: calc(clamp(1.9rem, 1.05rem + 3vw, 3.1rem) - 0.125rem);
-  font-weight: 400;
-  line-height: 1.15;
-}
-
-.scholarly-page[data-scholarly-reader-preview] .scholarly-masthead .scholarly-byline {
-  margin-block-start: 0.95rem;
 }

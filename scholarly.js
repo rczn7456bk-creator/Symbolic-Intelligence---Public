@@ -191,7 +191,6 @@ function renderScholarlySection(article) {
   }
 
   const section = sections[index];
-  applyScholarlyReaderPreview(article.closest(".essay-reader"));
   const sectionLabel = scholarlySectionLabel(section);
   const readingPath = scholarlyReadingPath(section);
   document.title = `${sectionLabel} | ${composition.title}`;
@@ -261,11 +260,6 @@ function renderScholarlySection(article) {
   ], [], "Discussion pending");
   article.replaceChildren(masthead, sectionBody, field, share);
   enableScholarlyAnchors(article);
-}
-
-function applyScholarlyReaderPreview(reader) {
-  const variant = new URLSearchParams(location.search).get("reader-variant");
-  if (variant === "a" || variant === "b") reader.dataset.scholarlyReaderPreview = variant;
 }
 
 function createScholarlyMasthead(title, subtitle, byline, navigation, artwork) {
