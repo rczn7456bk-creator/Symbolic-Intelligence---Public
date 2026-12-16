@@ -458,7 +458,7 @@ function renderSubject(id) {
     [element("p", "No publication is available for this subject yet.", "reading-placeholder")];
 }
 
-function collectionHas(entry, id) {
+function collectionHas(entry, { id }) {
   return id === theoryId ? entry.themes.some((theme) => themeDefinitions[theme]) : entry.collections.includes(id);
 }
 
@@ -466,60 +466,40 @@ function compositionRoute(composition) {
   return `essays.html#${composition.id}`;
 }
 
-function compositionDetails(composition) {
-  const bar = element("div", "", "scholarly-utilities");
-  const button = element("button", "Details");
-  button.type = "button";
-  button.setAttribute("aria-haspopup", "dialog");
-  const dialog = element("dialog", "", "scholarly-overlay");
-  dialog.setAttribute("aria-labelledby", "composition-details-title");
-  const heading = element("h2", "Details");
-  heading.id = "composition-details-title";
-  const close = element("button", "Close");
-  close.type = "button";
-  close.autofocus = true;
-  const header = element("header");
-  header.append(heading, close);
-  const content = element("div", "", "scholarly-overlay-content");
-  const metadata = element("dl");
-  for (const [label, value] of [
-    ["Author", composition.author],
-    ["Status", composition.status],
-  ]) {
-    metadata.append(element("dt", label), element("dd", value));
-  }
-  content.append(metadata);
-  dialog.append(header, content);
-  button.addEventListener("click", () => dialog.showModal());
-  close.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => button.focus({ preventScroll: true }));
-  bar.append(button, dialog);
-  return bar;
-}
-
 function renderComposition(composition) {
   const subtitle = element("p", "", "publication-subtitle");
   subtitle.append(element("em", composition.subtitle));
-  const artwork = element("figure", "", "collection-illustration scholarly-artwork");
-  artwork.append(publicationImage(composition.artwork));
+  const contents = element("ul", "", "scholarly-contents");
+  for (const section of composition.sections) {
+    const title = scholarlySectionLabel(section);
+    const row = element("li");
+    const route = scholarlyReadingPath(section);
+    row.append(route ? readingLink(title, route) : `${title} · Forthcoming`);
+    contents.append(row);
+  }
   const themeLinks = composition.themes.map((id) => ({
     label: themeDefinitions[id].title, href: `essays.html#${subjectPrefix}${id}`,
   }));
   const source = allEntriesById.get(composition.sourceArtifactId);
   const original = element("p");
   original.append(readingLink("View the original published essay in the Archive", publicationRoute(source, archiveId)));
+  const artwork = element("figure", "", "collection-illustration scholarly-artwork");
+  artwork.append(publicationImage(composition.artwork));
   return [
     subtitle,
-    element("p", composition.author, "scholarly-byline"),
-    compositionDetails(composition),
+    scholarlyByline(),
+    createScholarlyUtilities(composition),
     artwork,
     element("h2", composition.status),
     element("p", composition.description, "publication-prose"),
     element("h2", "Intellectual scope and key themes"),
     element("p", composition.scope, "publication-prose"),
     linkList(themeLinks),
+    element("h2", "Contents"),
+    contents,
+    element("p", scholarlyReview.notice, "publication-prose"),
     element("h2", "Publication history"),
-    element("p", "The original essay was published on Substack in January 2026. This composition is a separate work in development.", "publication-prose"),
+    element("p", "The original essay was published on Substack in January 2026. This developmental composition is a separate working edition for the emerging book.", "publication-prose"),
     original,
   ];
 }
@@ -543,9 +523,9 @@ function selection(url) {
   const requestedPath = url.searchParams.get("via");
   const pathway = collections.find(({ id }) => id === hash) ??
     ((subject || linkedSubject) && collections.find(({ id }) => id === theoryId)) ??
-    (entry && collections.find(({ id }) => id === requestedPath && collectionHas(entry, id))) ??
-    (entry && collections.find(({ id }) => id !== theoryId && collectionHas(entry, id))) ??
-    (entry && collections.find(({ id }) => id === theoryId && collectionHas(entry, id))) ??
+    (entry && collections.find((collection) => collection.id === requestedPath && collectionHas(entry, collection))) ??
+    (entry && collections.find((collection) => collection.id !== theoryId && collectionHas(entry, collection))) ??
+    (entry && collections.find((collection) => collection.id === theoryId && collectionHas(entry, collection))) ??
     collections[0];
   return {
     id: entry?.id ?? (subject ? hash : pathway.id), entry, pathway,
@@ -612,8 +592,9 @@ function renderCatalogue({ id, entry, pathway, subject }) {
     if (pathway.composition) {
       const { composition } = pathway;
       rows.push(catalogueRow(composition.title, compositionRoute(composition), id === composition.id, null, composition.subtitle));
+      rows.push(element("li", "Published essay series", "scholarly-catalogue-label"));
     }
-    const members = entries.filter((item) => collectionHas(item, pathway.id) || item === entry);
+    const members = entries.filter((item) => collectionHas(item, pathway) || item === entry);
     if (pathway.id === archiveId) {
       members.sort((a, b) => (b.publishedOn ?? "").localeCompare(a.publishedOn ?? ""));
     }
@@ -701,7 +682,9 @@ function syncSelection(announce = false) {
   const title = isIntro ? introTitle : (id === aboutId ? aboutTitle : composition?.title ?? entry?.title ?? (theme && id.startsWith(subjectPrefix) ? theme.title :
     (pathway?.title ?? catalogue.get(id))));
   if (url.hash && url.hash !== `#${id}`) url.hash = "";
-  readingUrl = entry?.canonicalUrl ?? (id === aboutId ? new URL("about.html", url).href : url.href);
+  const shareDestination = composition ? new URL(compositionRoute(composition), url)
+    : (id === aboutId ? new URL("about.html", url) : url);
+  readingUrl = entry?.canonicalUrl ?? shareDestination.href;
   const readingKey = `${id}:${pathway?.id ?? ""}:${subject ?? ""}`;
 
   if (readingKey !== currentReadingKey) {
@@ -739,12 +722,13 @@ function syncSelection(announce = false) {
           subtitle.append(element("em", pathway.subtitle));
           body.unshift(subtitle);
         }
-        if (pathway.conclusion) body.push(
-          element("h2", pathway.conclusion.heading),
-          ...[pathway.conclusion.text, ...(pathway.conclusion.paragraphs ?? [])]
-            .map((text) => element("p", text, "publication-prose")),
-        );
         if (pathway.features) body.push(...renderCollectionFeatures(pathway.features));
+        if (pathway.composition) {
+          const { composition: principal } = pathway;
+          body.push(element("h2", "Principal composition"), linkList([{
+            label: `${principal.title}: ${principal.subtitle}`, href: compositionRoute(principal),
+          }]));
+        }
         readingBody.replaceChildren(...body);
       } else if (template) readingBody.replaceChildren(template.content.cloneNode(true));
       else readingBody.replaceChildren(...renderSubject(id));
