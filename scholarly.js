@@ -43,8 +43,7 @@ function scholarlyReferences(sectionId) {
   return [...new Set(scholarlyIndex(sectionId).flatMap(id => scholarlyReview.notes[id].references))];
 }
 
-function scholarlyRecord(id) {
-  const record = scholarlyReview.references[id];
+function scholarlyRecord(record) {
   const panel = scholarlyDetails(record.title);
   panel.append(scholarlyMetadata([
       ["Authors", record.authors.join(", ")], ["Publication", record.publication],
@@ -60,89 +59,73 @@ function scholarlyBibliographyRoute(contentsUrl, id) {
   return url.href;
 }
 
-function createScholarlyUtilities(composition) {
-  const bar = scholarlyElement("div", "", "scholarly-utilities");
-  let activePanel;
-
-  function addPanel(label) {
-    const button = scholarlyElement("button", label);
-    button.type = "button";
-    button.setAttribute("aria-haspopup", "dialog");
-    const panel = scholarlyElement("dialog", "", "scholarly-overlay");
-    const title = scholarlyElement("h2", label);
-    title.id = `scholarly-overlay-${label.toLowerCase().replaceAll(" ", "-")}`;
-    panel.setAttribute("aria-labelledby", title.id);
-    const header = scholarlyElement("header");
-    const close = scholarlyElement("button", "Close");
-    close.type = "button";
-    close.autofocus = true;
-    close.addEventListener("click", () => panel.close());
-    header.append(title, close);
-    const content = scholarlyElement("div", "", "scholarly-overlay-content");
-    panel.append(header, content);
-    function open(recordId) {
-      if (activePanel?.open) return;
-      activePanel = panel;
-      panel.showModal();
-      content.scrollTop = 0;
-      if (recordId) {
-        const record = document.getElementById(`bibliography-${recordId}`);
-        if (content.contains(record)) {
-          record.open = true;
-          const summary = record.querySelector("summary");
-          summary.focus({ preventScroll: true });
-          summary.scrollIntoView({ block: "nearest" });
-        }
+function addScholarlyPanel(bar, label, afterClose) {
+  const button = scholarlyElement("button", label);
+  button.type = "button";
+  button.setAttribute("aria-haspopup", "dialog");
+  const panel = scholarlyElement("dialog", "", "scholarly-overlay");
+  const title = scholarlyElement("h2", label);
+  title.id = `scholarly-overlay-${label.toLowerCase().replaceAll(" ", "-")}`;
+  panel.setAttribute("aria-labelledby", title.id);
+  const header = scholarlyElement("header");
+  const close = scholarlyElement("button", "Close");
+  close.type = "button";
+  close.autofocus = true;
+  close.addEventListener("click", () => panel.close());
+  header.append(title, close);
+  const content = scholarlyElement("div", "", "scholarly-overlay-content");
+  panel.append(header, content);
+  function open(recordId) {
+    if (bar.querySelector("dialog[open]")) return;
+    panel.showModal();
+    content.scrollTop = 0;
+    if (recordId) {
+      const record = document.getElementById(`bibliography-${recordId}`);
+      if (content.contains(record)) {
+        record.open = true;
+        const summary = record.querySelector("summary");
+        summary.focus({ preventScroll: true });
+        summary.scrollIntoView({ block: "nearest" });
       }
     }
-    panel.addEventListener("close", () => {
-      activePanel = null;
-      if (button.isConnected) button.focus({ preventScroll: true });
-      if (label === "Bibliography") {
-        const url = new URL(location.href);
-        if (url.searchParams.has("bibliography")) {
-          url.searchParams.delete("bibliography");
-          history.replaceState(history.state, "", url);
-        }
-      }
-    });
-    button.addEventListener("click", () => open());
-    bar.append(button, panel);
-    return { content, open };
   }
+  panel.addEventListener("close", () => {
+    if (button.isConnected) button.focus({ preventScroll: true });
+    afterClose?.();
+  });
+  button.addEventListener("click", () => open());
+  bar.append(button, panel);
+  return { content, open, panel };
+}
 
-  const details = addPanel("Details").content;
+function createScholarlyUtilities(composition) {
+  const bar = scholarlyElement("div", "", "scholarly-utilities");
+
+  const details = addScholarlyPanel(bar, "Details").content;
   details.append(scholarlyMetadata([
     ["Composition author", scholarlyReview.author], ["Status", composition.status],
     ["Edition", scholarlyReview.edition], ["Date", scholarlyReview.editionDateLabel], ["Publication history", "The original published essay is listed in Publication history."],
   ]));
 
-  const cite = addPanel("Cite this work").content;
+  const cite = addScholarlyPanel(bar, "Cite this work").content;
   if (!scholarlyReview.citations.length) {
     cite.append(scholarlyElement("p", "A citation for this edition is forthcoming."));
   }
-  for (const [format, citation] of scholarlyReview.citations) {
-    const entry = scholarlyElement("section");
-    const copy = scholarlyElement("button", `Copy ${format}`);
-    copy.type = "button";
-    const fallback = scholarlyElement("textarea", "", "scholarly-copy-url");
-    fallback.readOnly = true;
-    fallback.hidden = true;
-    fallback.setAttribute("aria-label", `${format} citation to copy`);
-    const status = scholarlyElement("p");
-    status.setAttribute("role", "status");
-    copy.addEventListener("click", () => scholarlyCopy(citation, `Copied ${format} citation.`, status, fallback));
-    entry.append(scholarlyElement("h3", format), scholarlyElement("p", citation), copy, status, fallback);
-    cite.append(entry);
-  }
+  renderScholarlyCitations(cite, scholarlyReview.citations);
 
-  const bibliography = addPanel("Bibliography");
+  const bibliography = addScholarlyPanel(bar, "Bibliography", () => {
+    const url = new URL(location.href);
+    if (url.searchParams.has("bibliography")) {
+      url.searchParams.delete("bibliography");
+      history.replaceState(history.state, "", url);
+    }
+  });
   if (!Object.keys(scholarlyReview.references).length) {
     bibliography.content.append(scholarlyElement("p", "The bibliography is forthcoming."));
   }
   const sections = composition.sections.filter(scholarlyReadingPath);
   for (const id of Object.keys(scholarlyReview.references)) {
-    const record = scholarlyRecord(id);
+    const record = scholarlyRecord(scholarlyReview.references[id]);
     record.id = `bibliography-${id}`;
     const list = scholarlyElement("ul");
     for (const section of sections.filter(({ id: key }) => scholarlyReferences(key).includes(id))) {
@@ -158,6 +141,23 @@ function createScholarlyUtilities(composition) {
     queueMicrotask(() => { if (bar.isConnected) bibliography.open(deepLink); });
   }
   return bar;
+}
+
+function renderScholarlyCitations(cite, citations) {
+  for (const [format, citation] of citations) {
+    const entry = scholarlyElement("section");
+    const copy = scholarlyElement("button", `Copy ${format}`);
+    copy.type = "button";
+    const fallback = scholarlyElement("textarea", "", "scholarly-copy-url");
+    fallback.readOnly = true;
+    fallback.hidden = true;
+    fallback.setAttribute("aria-label", `${format} citation to copy`);
+    const status = scholarlyElement("p");
+    status.setAttribute("role", "status");
+    copy.addEventListener("click", () => scholarlyCopy(citation, `Copied ${format} citation.`, status, fallback));
+    entry.append(scholarlyElement("h3", format), scholarlyElement("p", citation), copy, status, fallback);
+    cite.append(entry);
+  }
 }
 
 async function scholarlyCopy(value, message, status, fallback) {
@@ -217,13 +217,9 @@ function renderScholarlySection(article) {
     }
     return nav;
   };
-  const masthead = scholarlyElement("header", "", "scholarly-masthead");
-  masthead.style.setProperty("--scholarly-artwork", `url("${composition.masthead}")`);
-  const mastheadLayout = scholarlyElement("div", "", "scholarly-inset");
-  mastheadLayout.append(scholarlyElement("p", composition.title, "scholarly-masthead-title"),
-    scholarlyElement("p", composition.subtitle, "scholarly-masthead-subtitle"),
-    scholarlyByline(), navigation("Section navigation"));
-  masthead.append(mastheadLayout);
+  const masthead = createScholarlyMasthead(
+    scholarlyElement("p", composition.title), scholarlyElement("p", composition.subtitle),
+    scholarlyByline(), navigation("Section navigation"), composition.masthead);
 
   const sectionBody = scholarlyElement("div", "", "scholarly-inset scholarly-section-body");
   const header = scholarlyElement("header", "", "essay-reader__header");
@@ -247,13 +243,41 @@ function renderScholarlySection(article) {
         const origins = passages.get(noteId);
         const origin = `passage-${noteId}-${origins.length + 1}`;
         origins.push(origin);
-        paragraph.append(createFootnoteAnchor(noteId, notes.indexOf(noteId) + 1, origin));
+        paragraph.append(createFootnoteAnchor(noteId, scholarlyReview.notes[noteId], notes.indexOf(noteId) + 1, origin));
       }
       content.append(paragraph);
     }
   }
   content.append(navigation("Continue reading"));
 
+  const field = createScholarlyNotes(notes, passages, scholarlyReview.notes, scholarlyReview.references,
+    readingPath ? scholarlyReferences(section.id) : [], id => scholarlyBibliographyRoute(contentsUrl, id), true);
+  sectionBody.append(header, content);
+  const share = createScholarlyShare([
+    ["composition", composition.title, "Complete composition", new URL(contentsUrl, location.href).href],
+    ["section", sectionLabel, readingPath ? "Current reading section" : "Forthcoming",
+      readingPath && new URL(readingPath, location.href).href],
+  ], [], "Discussion pending");
+  article.replaceChildren(masthead, sectionBody, field, share);
+  enableScholarlyAnchors(article);
+}
+
+function createScholarlyMasthead(title, subtitle, byline, navigation, artwork) {
+  const masthead = scholarlyElement("header", "", "scholarly-masthead");
+  if (artwork) masthead.style.setProperty("--scholarly-artwork", `url(${JSON.stringify(artwork)})`);
+  const layout = scholarlyElement("div", "", "scholarly-inset");
+  title.classList.add("scholarly-masthead-title");
+  layout.append(title);
+  if (subtitle) {
+    subtitle.classList.add("scholarly-masthead-subtitle");
+    layout.append(subtitle);
+  }
+  layout.append(byline, navigation);
+  masthead.append(layout);
+  return masthead;
+}
+
+function createScholarlyNotes(notes, passages, records, bibliography, referenceIds, referenceHref, showAvailability = false) {
   const field = scholarlyElement("section", "", "scholarly-field");
   const notesLayout = scholarlyElement("div", "", "scholarly-inset");
   const notesContent = scholarlyElement("div", "", "scholarly-measure");
@@ -261,7 +285,7 @@ function renderScholarlySection(article) {
   const footnotes = scholarlyDetails("Footnotes");
   const list = scholarlyElement("ol");
   for (const [index, id] of notes.entries()) {
-    const note = scholarlyReview.notes[id];
+    const note = records[id];
     const item = scholarlyElement("li");
     item.id = `footnote-${id}`;
     item.tabIndex = -1;
@@ -269,7 +293,7 @@ function renderScholarlySection(article) {
     const sources = scholarlyElement("ul");
     for (const reference of note.references) {
       const source = scholarlyElement("li");
-      source.append(scholarlyLink(scholarlyReview.references[reference].title, `#reference-${reference}`));
+      source.append(scholarlyLink(bibliography[reference].title, `#reference-${reference}`));
       sources.append(source);
     }
     item.append(sources);
@@ -285,13 +309,13 @@ function renderScholarlySection(article) {
   references.id = "section-references";
   references.querySelector("summary").tabIndex = 0;
   const referenceList = scholarlyElement("ul");
-  for (const id of (readingPath ? scholarlyReferences(section.id) : [])) {
+  for (const id of referenceIds) {
     const record = scholarlyElement("li");
-    const link = scholarlyLink(scholarlyReview.references[id].title, scholarlyBibliographyRoute(contentsUrl, id));
+    const link = scholarlyLink(bibliography[id].title, referenceHref(id));
     link.id = `reference-${id}`;
     record.append(link);
     const backlinks = scholarlyElement("ul");
-    for (const note of notes.filter(noteId => scholarlyReview.notes[noteId].references.includes(id))) {
+    for (const note of notes.filter(noteId => records[noteId].references.includes(id))) {
       const row = scholarlyElement("li");
       row.append(scholarlyLink(`Return to footnote ${notes.indexOf(note) + 1}`, `#footnote-${note}`));
       backlinks.append(row);
@@ -300,22 +324,21 @@ function renderScholarlySection(article) {
     referenceList.append(record);
   }
   references.append(referenceList.childElementCount ? referenceList : scholarlyElement("p", "Section references are forthcoming."));
-  notesContent.append(footnotes, references);
+  if (notes.length || showAvailability) notesContent.append(footnotes);
+  if (referenceIds.length || showAvailability) notesContent.append(references);
   notesLayout.append(notesContent);
   field.append(notesLayout);
-  sectionBody.append(header, content);
-  article.replaceChildren(masthead, sectionBody, field, createScholarlyShare(contentsUrl, composition.title, sectionLabel, readingPath));
-  enableScholarlyAnchors(article);
+  return field;
 }
 
-function createFootnoteAnchor(noteId, number, origin) {
+function createFootnoteAnchor(noteId, note, number, origin, signal) {
   const wrapper = scholarlyElement("span", "", "scholarly-note-anchor");
   const sup = scholarlyElement("sup");
   const publicNote = `#footnote-${noteId}`;
   const anchor = scholarlyLink(String(number), publicNote);
   anchor.id = origin;
   anchor.setAttribute("aria-label", `Footnote ${number}`);
-  const preview = scholarlyElement("span", scholarlyReview.notes[noteId].preview, "scholarly-preview");
+  const preview = scholarlyElement("span", note.preview, "scholarly-preview");
   preview.id = `preview-${origin}`;
   preview.hidden = true;
   preview.setAttribute("role", "note");
@@ -361,19 +384,22 @@ function createFootnoteAnchor(noteId, number, origin) {
     anchor.removeAttribute("data-restoring");
     hide();
   });
-  document.addEventListener("pointerdown", event => { if (!wrapper.contains(event.target)) hide(); });
-  document.addEventListener("scholarly-navigation", hide);
+  document.addEventListener("pointerdown", event => { if (!wrapper.contains(event.target)) hide(); }, { signal });
+  document.addEventListener("scholarly-navigation", hide, { signal });
   document.addEventListener("scroll", event => {
-    if (!preview.hidden && !preview.contains(event.target)) hide();
-  }, true);
+    if (preview.hidden || preview.contains(event.target)) return;
+    const marker = anchor.getBoundingClientRect();
+    if (wrapper.contains(document.activeElement) && marker.bottom > 0 && marker.top < innerHeight) show();
+    else hide();
+  }, { capture: true, signal });
   return wrapper;
 }
 
-function enableScholarlyAnchors(article) {
+function enableScholarlyAnchors(article, signal) {
   let lastHighlight;
   let timer;
-  function reveal() {
-    const target = document.getElementById(location.hash.slice(1));
+  function reveal(hash = location.hash) {
+    const target = document.getElementById(hash.slice(1));
     if (!target || !article.contains(target)) return;
     document.dispatchEvent(new Event("scholarly-navigation"));
     for (let parent = target; parent && parent !== article; parent = parent.parentElement) {
@@ -397,12 +423,16 @@ function enableScholarlyAnchors(article) {
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.defaultPrevented || event.button !== 0 ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target || !article.contains(target)) return;
     event.preventDefault();
-    if (location.hash !== link.hash) history.pushState(null, "", link.hash);
-    reveal();
+    if (!signal && location.hash !== link.hash) history.pushState(null, "", link.hash);
+    reveal(link.hash);
   });
-  window.addEventListener("hashchange", reveal);
-  if (location.hash) void document.fonts.ready.then(reveal);
+  if (!signal) {
+    window.addEventListener("hashchange", () => reveal());
+    if (location.hash) void document.fonts.ready.then(() => reveal());
+  }
 }
 
 function scholarlyActionIcon(control, label, pathData) {
@@ -457,7 +487,7 @@ function scholarlyShareDestinations(title, url, status) {
   return list;
 }
 
-function createScholarlyShare(contentsUrl, compositionTitle, sectionTitle, readingPath) {
+function createScholarlyShare(shareRows, links = [], notice) {
   const footer = scholarlyElement("footer", "", "scholarly-share");
   const layout = scholarlyElement("div", "", "scholarly-inset");
   const content = scholarlyElement("div", "", "scholarly-measure");
@@ -470,14 +500,11 @@ function createScholarlyShare(contentsUrl, compositionTitle, sectionTitle, readi
   const rows = scholarlyElement("div", "", "scholarly-share-rows");
 
   let openMenu;
-  for (const [kind, title, description, url] of [
-    ["composition", compositionTitle, "Complete composition", new URL(contentsUrl, location.href).href],
-    ["section", sectionTitle, readingPath ? "Current reading section" : "Forthcoming",
-      readingPath && new URL(readingPath, location.href).href],
-  ]) {
+  for (const [kind, title, description, url] of shareRows) {
     const row = scholarlyElement("div", "", "scholarly-share-row");
     const identity = scholarlyElement("div", "", "scholarly-share-identity");
-    identity.append(scholarlyElement("p", title, "scholarly-share-title"), scholarlyElement("p", description));
+    identity.append(scholarlyElement("p", title, "scholarly-share-title"));
+    if (description) identity.append(scholarlyElement("p", description));
 
     const actions = scholarlyElement("div", "", "scholarly-share-actions");
     const share = scholarlyElement("button");
@@ -526,8 +553,17 @@ function createScholarlyShare(contentsUrl, compositionTitle, sectionTitle, readi
     row.append(identity, actions, destinations);
     rows.append(row);
   }
-  content.append(scholarlyElement("h2", "Share and discuss"), rows, status, fallback,
-    scholarlyElement("p", "Discussion pending", "scholarly-share-note"));
+  content.append(scholarlyElement("h2", links.length || notice ? "Share and discuss" : "Share"), rows, status, fallback);
+  if (notice) content.append(scholarlyElement("p", notice, "scholarly-share-note"));
+  if (links.length) {
+    const list = scholarlyElement("ul", "", "scholarly-share-destinations");
+    for (const link of links) {
+      const item = scholarlyElement("li");
+      item.append(link);
+      list.append(item);
+    }
+    content.append(list);
+  }
   layout.append(content);
   footer.append(layout);
   return footer;

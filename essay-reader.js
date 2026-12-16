@@ -1,7 +1,13 @@
 const standalone = document.querySelector(".essay-reader--page");
 if (standalone) {
-  enableCopyLink(standalone, document.querySelector('link[rel="canonical"]').href,
-    standalone.querySelector("[data-research-id]") ? "Document" : "Essay");
+  const canonical = document.querySelector('link[rel="canonical"]').href;
+  const article = standalone.querySelector(".essay-reader__article");
+  const returnControl = standalone.querySelector(".essay-reader__return");
+  if (typeof enhanceScholarlyDocument === "function" && enhanceScholarlyDocument(article, standalone, canonical, returnControl)) {
+    standalone.querySelector(".essay-reader__toolbar").hidden = true;
+  } else {
+    enableCopyLink(standalone, canonical, standalone.querySelector("[data-research-id]") ? "Document" : "Essay");
+  }
 } else if (typeof HTMLDialogElement !== "undefined" && typeof HTMLDialogElement.prototype.showModal === "function") {
   enableCatalogueReader();
 }
@@ -43,6 +49,7 @@ function enableCatalogueReader() {
     <div class="essay-reader__document"></div>`;
   document.body.append(dialog);
   const returnButton = dialog.querySelector("button");
+  const toolbar = returnButton.parentElement;
   const documentSlot = dialog.querySelector(".essay-reader__document");
   let opener;
   let catalogueState;
@@ -123,6 +130,9 @@ function enableCatalogueReader() {
     if (!dialog.open) return;
     activeRequest?.abort();
     dialog.close();
+    toolbar.append(returnButton);
+    toolbar.hidden = false;
+    dialog.classList.remove("scholarly-page");
     documentSlot.replaceChildren();
     document.documentElement.classList.remove("reader-open");
     if (document.title === catalogueState.essayTitle) document.title = catalogueState.title;
@@ -173,13 +183,20 @@ function enableCatalogueReader() {
       for (const image of article.querySelectorAll("img[src]")) {
         image.src = new URL(image.getAttribute("src"), response.url).href;
       }
-      documentSlot.replaceChildren(document.importNode(article, true));
-      enableCopyLink(documentSlot, canonical, label);
+      const focusHeading = document.activeElement === returnButton;
+      const imported = document.importNode(article, true);
+      documentSlot.replaceChildren(imported);
+      if (typeof enhanceScholarlyDocument === "function" &&
+          enhanceScholarlyDocument(imported, dialog, canonical, returnButton, request.signal)) {
+        toolbar.hidden = true;
+      } else {
+        enableCopyLink(documentSlot, canonical, label);
+      }
       dialog.removeAttribute("aria-label");
       dialog.setAttribute("aria-labelledby", "essay-title");
       catalogueState.essayTitle = page.title;
       document.title = page.title;
-      if (document.activeElement === returnButton) {
+      if (focusHeading) {
         const heading = dialog.querySelector("#essay-title");
         heading.dataset.readerInitialFocus = initialFocus;
         heading.addEventListener("blur", () => { delete heading.dataset.readerInitialFocus; }, { once: true });

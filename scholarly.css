@@ -9,7 +9,7 @@
   --scholarly-atmosphere: linear-gradient(105deg, #0e2f3b 0%, #18343b 56%, #513a29 100%);
 }
 
-.scholarly-page #scholarly-reader {
+.scholarly-page :is(#scholarly-reader, [data-document-reader]) {
   max-inline-size: none;
   padding: 0;
 }
@@ -38,6 +38,9 @@
 .scholarly-masthead {
   display: grid;
   align-items: center;
+  --scholarly-artwork: linear-gradient(139deg, transparent 22%, #63959827 22.2%, #22445344 51%, transparent 51.2%),
+    linear-gradient(31deg, #123f5066 29%, transparent 29.2% 64%, #e5b36626 64.2%),
+    radial-gradient(ellipse at 85% 20%, #b6894b 0%, #5b5040 40%, #123543 72%, #092832 100%);
   background-image: linear-gradient(104deg, #06263158, #14292d2e 55%, #2d1c080b),
     linear-gradient(180deg, #06172196 31%, #0f252a72 62%, #061721aa 88%, #0617217a), var(--scholarly-artwork);
   background-size: cover;
@@ -389,4 +392,47 @@ html:has(.scholarly-overlay[open]) { overflow: hidden; }
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The same masthead and utilities sit on the light reader in standalone documents. */
+.scholarly-page .essay-reader__article h1.scholarly-masthead-title {
+  margin: 0;
+  font: 550 clamp(1.9rem, 1.05rem + 3vw, 3.1rem)/1.1 var(--scholarly-sans);
+  letter-spacing: -0.024em;
+}
+
+.scholarly-page .scholarly-document-nav {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.scholarly-page .scholarly-document-nav :is(a, button) {
+  justify-self: start;
+  color: inherit;
+  font: inherit;
+}
+
+.scholarly-page [data-document-reader] .scholarly-utilities {
+  margin-block-start: 0;
+}
+
+.scholarly-page [data-document-reader] .scholarly-utilities button {
+  color: var(--accent);
+}
+
+.scholarly-page [data-document-reader] .scholarly-overlay :is(h2, h3) {
+  margin: 0;
+  color: inherit;
+  font-family: var(--scholarly-sans);
+}
+
+.scholarly-page [data-document-reader] .scholarly-overlay a {
+  color: var(--accent);
+}
+
+.scholarly-page [data-document-reader] .scholarly-share-destinations {
+  margin-block-start: 0.35rem;
+}
+
+.scholarly-page .scholarly-masthead h1[data-reader-initial-focus="keyboard"] {
+  outline-color: var(--scholarly-ivory);
 }
