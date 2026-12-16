@@ -123,7 +123,7 @@
    The editorial measure continues to limit the prose and captions. */
 @container reading-workspace (inline-size > 74rem) {
   .reader #reading-body figure {
-    max-inline-size: none;
+    max-inline-size: 44rem;
   }
 
   .reader #reading-body figcaption {

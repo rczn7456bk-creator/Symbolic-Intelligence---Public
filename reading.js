@@ -97,6 +97,7 @@ main.innerHTML = `
         <div class="reader-toolbar">
           <div class="reader-actions">
             <button type="button" id="back-reading" aria-disabled="true" title="No previous workspace in this tab">Back</button>
+            <button type="button" id="toggle-catalogue" aria-controls="catalogue-pane" aria-expanded="true">Hide catalogue</button>
           </div>
           <div class="reader-actions reader-sharing" role="group" aria-label="Sharing actions">
             <button type="button" id="share-reading">Share</button>
@@ -112,7 +113,10 @@ main.innerHTML = `
         </div>
       </footer>
     </section>
-    <aside class="context-rail" aria-label="Research context">
+    <span id="catalogue-divider-help" class="visually-hidden">Use Left and Right Arrow to resize. Press Enter to hide the catalogue.</span>
+    <div class="catalogue-divider" role="separator" aria-label="Catalogue width" aria-orientation="vertical"
+      aria-controls="catalogue-pane" aria-describedby="catalogue-divider-help" tabindex="0" hidden></div>
+    <aside class="context-rail" id="catalogue-pane" aria-label="Research context">
       <section class="panel context-panel orientation" aria-labelledby="orientation-title">
         <h2 id="orientation-title"></h2>
         <p id="orientation-text"></p>
@@ -179,6 +183,145 @@ const workspacePaths = new Set(["/", ...["index", "about", "cora-project", "foun
 const workspaceHandoff = "symbolic-intelligence:workspace-handoff";
 const entryPositions = new Map();
 let workspaceEntry = history.state?.workspace ?? startWorkspaceEntry(readWorkspaceHandoff());
+
+function setupCataloguePane() {
+  const grid = main.querySelector(".opening-grid");
+  const pane = main.querySelector("#catalogue-pane");
+  const divider = main.querySelector(".catalogue-divider");
+  const toggle = main.querySelector("#toggle-catalogue");
+  const wide = matchMedia("(min-width: 56rem)");
+  const key = "symbolic-intelligence:catalogue-pane";
+  const defaults = { share: 0.27, collapsed: false };
+  const maxShare = Number(getComputedStyle(grid).getPropertyValue("--catalogue-max-share"));
+  let preference = readPreference();
+  let drag;
+
+  function readPreference() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (Number.isFinite(saved?.share) && saved.share > 0) {
+        const normalized = { share: Math.min(saved.share, maxShare), collapsed: saved.collapsed === true };
+        if (normalized.share !== saved.share) savePreference(normalized);
+        return normalized;
+      }
+    } catch {
+      // The workspace can still be adjusted when storage is unavailable.
+    }
+    return defaults;
+  }
+
+  function savePreference(value = preference) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Keep the preference for this page.
+    }
+  }
+
+  function bounds() {
+    const style = getComputedStyle(grid);
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const available = grid.clientWidth - parseFloat(style.columnGap);
+    return {
+      available,
+      min: parseFloat(style.getPropertyValue("--catalogue-min")) * rem,
+      max: Math.min(available * maxShare, available - parseFloat(style.getPropertyValue("--reading-min")) * rem),
+    };
+  }
+
+  function render() {
+    if ((preference.collapsed && pane.contains(document.activeElement)) ||
+        ((!wide.matches || preference.collapsed) && document.activeElement === divider)) {
+      toggle.focus({ preventScroll: true });
+    }
+    grid.style.setProperty("--catalogue-share", preference.share);
+    grid.classList.toggle("catalogue-collapsed", preference.collapsed);
+    pane.hidden = preference.collapsed;
+    divider.hidden = !wide.matches || preference.collapsed;
+    toggle.setAttribute("aria-expanded", String(!preference.collapsed));
+    toggle.textContent = preference.collapsed ? "Show catalogue" : "Hide catalogue";
+    if (divider.hidden) return;
+    const { available, min, max } = bounds();
+    const percent = width => Math.round(width / available * 100);
+    const current = percent(pane.getBoundingClientRect().width);
+    divider.setAttribute("aria-valuemin", percent(min));
+    divider.setAttribute("aria-valuemax", percent(max));
+    divider.setAttribute("aria-valuenow", current);
+    divider.setAttribute("aria-valuetext", `${current}% of workspace width`);
+  }
+
+  function resizeTo(width) {
+    const { available, min, max } = bounds();
+    preference = { ...preference, share: Math.min(maxShare, Math.min(max, Math.max(min, width)) / available) };
+    render();
+  }
+
+  function togglePane() {
+    preference = { ...preference, collapsed: !preference.collapsed };
+    render();
+    savePreference();
+  }
+
+  toggle.addEventListener("click", togglePane);
+  divider.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      togglePane();
+      return;
+    }
+    const current = pane.getBoundingClientRect().width;
+    const { min, max } = bounds();
+    const widths = {
+      ArrowLeft: current + (event.shiftKey ? 48 : 16),
+      ArrowRight: current - (event.shiftKey ? 48 : 16),
+      Home: min,
+      End: max,
+    };
+    if (!Object.hasOwn(widths, event.key)) return;
+    event.preventDefault();
+    resizeTo(widths[event.key]);
+    savePreference();
+  });
+
+  divider.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    divider.focus({ preventScroll: true });
+    divider.setPointerCapture(event.pointerId);
+    drag = { pointerId: event.pointerId, start: event.clientX, width: pane.getBoundingClientRect().width, preference };
+    divider.classList.add("catalogue-dragging");
+  });
+  divider.addEventListener("pointermove", event => {
+    if (drag?.pointerId === event.pointerId) resizeTo(drag.width + drag.start - event.clientX);
+  });
+  divider.addEventListener("pointerup", event => {
+    if (drag?.pointerId !== event.pointerId) return;
+    drag = undefined;
+    divider.classList.remove("catalogue-dragging");
+    savePreference();
+  });
+  divider.addEventListener("lostpointercapture", event => {
+    if (drag?.pointerId !== event.pointerId) return;
+    preference = drag.preference;
+    drag = undefined;
+    divider.classList.remove("catalogue-dragging");
+    render();
+  });
+
+  const refreshPreference = () => {
+    preference = readPreference();
+    render();
+  };
+  window.addEventListener("storage", event => {
+    if (event.key === key || event.key === null) refreshPreference();
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) refreshPreference();
+  });
+  wide.addEventListener("change", render);
+  new ResizeObserver(render).observe(grid);
+  render();
+}
 
 function startWorkspaceEntry(canGoBack, pushUrl) {
   const entry = { id: Math.random().toString(36).slice(2), canGoBack };
@@ -854,6 +997,7 @@ window.addEventListener("pageshow", (event) => {
   restoreWorkspacePosition();
 });
 document.body.classList.add("workspace-enabled");
+setupCataloguePane();
 syncSelection();
 updateBackAction();
 restoreWorkspacePosition();

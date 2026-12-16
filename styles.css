@@ -12,10 +12,7 @@
   --sans: system-ui, sans-serif;
   --gap-max: 1.35rem;
   --gap: clamp(0.85rem, 2vw, var(--gap-max));
-  --workspace-base-max: 74rem;
   --workspace-max: 80rem;
-  /* At the old cap, the rail occupied one of the 2.65 fractional units. */
-  --workspace-rail-max: calc((var(--workspace-base-max) - var(--gap-max)) / 2.65);
   --panel-inset: clamp(1.25rem, 3.6vw, 2.75rem);
   scroll-padding-block-start: 15rem;
 }
@@ -202,8 +199,53 @@ body {
 }
 
 .opening-grid {
-  grid-template-columns: minmax(0, 1fr)
-    minmax(0, min(calc((100% - var(--gap)) / 2.65), var(--workspace-rail-max)));
+  --catalogue-max-share: 0.33;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.catalogue-divider {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(var(--catalogue-size) + var(--gap) / 2);
+  z-index: 1;
+  inline-size: 24px;
+  transform: translateX(50%);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.catalogue-divider::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.5rem;
+  inset-inline-start: 50%;
+  inline-size: 1px;
+  background: #406675;
+}
+
+.catalogue-divider:is(:hover, :focus-visible, .catalogue-dragging)::before {
+  background: var(--cyan);
+}
+
+.context-rail[hidden],
+.catalogue-divider[hidden] {
+  display: none;
+}
+
+@media (min-width: 56rem) {
+  .opening-grid {
+    --reading-min: 30rem;
+    --catalogue-min: 15rem;
+    --pane-space: calc(100% - var(--gap));
+    --catalogue-size: clamp(var(--catalogue-min), calc(var(--pane-space) * var(--catalogue-share, 0.27)),
+      min(calc(var(--pane-space) * var(--catalogue-max-share)), calc(var(--pane-space) - var(--reading-min))));
+    grid-template-columns: minmax(0, 1fr) var(--catalogue-size);
+  }
+
+  .opening-grid.catalogue-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .panel {
@@ -240,12 +282,14 @@ body {
 }
 
 .context-panel {
-  padding: clamp(1.15rem, 2.5vw, 1.9rem);
+  padding-block: clamp(1.15rem, 2.5vw, 1.9rem);
+  padding-inline: clamp(1.05rem, 2.2vw, 1.65rem);
   background: radial-gradient(ellipse at 0% 0%, #12303b, transparent 80%), var(--surface);
 }
 
 .context-panel h2 {
-  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  overflow-wrap: normal;
 }
 
 .orientation {
@@ -304,7 +348,7 @@ body {
 }
 
 .reader-toolbar > :first-child {
-  flex: none;
+  flex: 0 1 auto;
 }
 
 .reader-toolbar [aria-disabled="true"] {
@@ -396,7 +440,7 @@ body {
 }
 
 .contextual-contents h2 {
-  font-size: 1.125rem;
+  font-size: 0.9rem;
 }
 
 .topic-list.subject-artifacts {
@@ -612,8 +656,8 @@ body {
 }
 
 @media (max-width: 48rem) {
-  .opening-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .reader-toolbar {
+    flex-wrap: wrap;
   }
 
   .horizon {
