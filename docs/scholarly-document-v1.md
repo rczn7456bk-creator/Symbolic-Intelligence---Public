@@ -28,4 +28,6 @@ Run `validateScholarlyDocument(record, canonicalUrl)` before generating a static
 
 Export approved metadata, semantic markup, approved records and public assets. Keep drafts, raw sources, private research and editorial records outside the static output and its reachable Git history. Escape embedded JSON for an HTML script context and sanitize or author-review manuscript HTML at export time. The static site does not accept editor submissions at runtime.
 
-The existing Architecture of Thought composition keeps its own outline and data adapter in Phase I. Its section reader shares the masthead, notes, overlays and sharing components. The composition shape above defines the future editorial export contract. No composition pages or additional essays were migrated to that format in this phase.
+All nineteen canonical published essays use the standalone version 1 record. The original published Architecture of Thought keeps its existing manuscript footnote anchors and return links. Cite this work and Bibliography appear only when the corresponding approved records are supplied.
+
+The developing Architecture of Thought composition keeps its own outline and data adapter. Its section reader shares the masthead, notes, overlays and sharing components. The composition shape above defines the future editorial export contract.
