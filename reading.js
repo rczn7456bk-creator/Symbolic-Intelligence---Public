@@ -588,12 +588,10 @@ function renderCatalogue({ id, entry, pathway, subject }) {
     if (!subject && entry) {
       rows.push(catalogueRow(entry.title, publicationRoute(entry, theoryId), true, entry));
     }
+  } else if (pathway?.composition) {
+    const { composition } = pathway;
+    rows.push(catalogueRow(composition.title, compositionRoute(composition), id === composition.id, null, composition.subtitle));
   } else if (pathway) {
-    if (pathway.composition) {
-      const { composition } = pathway;
-      rows.push(catalogueRow(composition.title, compositionRoute(composition), id === composition.id, null, composition.subtitle));
-      rows.push(element("li", "Published essay series", "scholarly-catalogue-label"));
-    }
     const members = entries.filter((item) => collectionHas(item, pathway) || item === entry);
     if (pathway.id === archiveId) {
       members.sort((a, b) => (b.publishedOn ?? "").localeCompare(a.publishedOn ?? ""));
