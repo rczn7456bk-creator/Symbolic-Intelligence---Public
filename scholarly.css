@@ -53,6 +53,17 @@
   padding-block: clamp(1.25rem, 3.8vw, 2.2rem) 0.6rem;
 }
 
+/* Extend only manuscript prose and figures toward the right on desktop. */
+@media (min-width: 56rem) {
+  .scholarly-page :is(#scholarly-reader, [data-document-reader]) .essay-reader__content {
+    max-inline-size: calc(var(--measure) * 1.08);
+  }
+}
+
+.scholarly-section-end {
+  max-inline-size: var(--measure);
+}
+
 /* Expand the paper while keeping the manuscript column and favoring the right margin. */
 @media (min-width: 42.001rem) {
   .scholarly-page {

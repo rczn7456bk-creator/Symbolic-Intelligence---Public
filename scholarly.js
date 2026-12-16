@@ -248,11 +248,12 @@ function renderScholarlySection(article) {
       content.append(paragraph);
     }
   }
-  content.append(navigation("Continue reading"));
+  const sectionEnd = scholarlyElement("div", "", "scholarly-section-end");
+  sectionEnd.append(navigation("Continue reading"));
 
   const field = createScholarlyNotes(notes, passages, scholarlyReview.notes, scholarlyReview.references,
     readingPath ? scholarlyReferences(section.id) : [], id => scholarlyBibliographyRoute(contentsUrl, id), true);
-  sectionBody.append(header, content);
+  sectionBody.append(header, content, sectionEnd);
   const share = createScholarlyShare([
     ["composition", composition.title, "Complete composition", new URL(contentsUrl, location.href).href],
     ["section", sectionLabel, readingPath ? "Current reading section" : "Forthcoming",
