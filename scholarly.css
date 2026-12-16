@@ -458,7 +458,7 @@ html:has(.scholarly-overlay[open]) { overflow: hidden; }
   outline-color: var(--scholarly-ivory);
 }
 
-/* Convergence applies to universal documents. Compositions retain their own artwork and atmosphere. */
+/* Convergence is the universal masthead default. A document can supply its own artwork. */
 .scholarly-page [data-document-reader] .scholarly-masthead {
   --scholarly-artwork: url("assets/convergence-masthead.jpg");
   background-color: #092832;
@@ -469,31 +469,43 @@ html:has(.scholarly-overlay[open]) { overflow: hidden; }
   background-position: center 52%;
 }
 
-.scholarly-page [data-document-reader] .scholarly-share {
-  position: relative;
+/* Continuum unifies the reader footers without changing their content or layout. */
+.scholarly-page .scholarly-share {
   isolation: isolate;
+  background-color: #08242a;
+  background-image: url("assets/continuum-footer.jpg");
+  background-position: center 24%;
+  background-size: cover;
 }
 
-.scholarly-page [data-document-reader] .scholarly-share::before {
+/* Shade only the reading measure occupied by the footer text and controls. */
+.scholarly-page .scholarly-share .scholarly-measure { position: relative; }
+
+.scholarly-page .scholarly-share .scholarly-measure::before {
   content: "";
   position: absolute;
-  inset: -7% 0 0;
+  --continuum-fade-end: 1rem;
+  inset-block: -0.75rem;
+  inset-inline: -1rem calc(-1 * var(--continuum-fade-end));
   z-index: -1;
   pointer-events: none;
-  /* Leave the artwork's top rule above the crop. The footer keeps its own border. */
-  clip-path: inset(6.6% 0 0);
-  background-image: linear-gradient(90deg, rgb(5 22 28 / 70%) 0%, rgb(5 22 28 / 55%) 60%, rgb(5 22 28 / 40%) 100%),
-    url("assets/convergence-footer.jpg");
-  background-position: center 57%;
-  background-size: cover;
+  background: rgb(3 18 24 / 71%);
+  mask-image: linear-gradient(90deg, transparent, #000 1rem,
+      #000 calc(100% - var(--continuum-fade-end)), transparent),
+    linear-gradient(180deg, transparent, #000 0.75rem, #000 calc(100% - 0.75rem), transparent);
+  mask-composite: intersect;
+}
+
+@media (width > 64rem) {
+  .scholarly-page .scholarly-share .scholarly-measure::before { --continuum-fade-end: 3rem; }
 }
 
 @media (max-width: 64rem) {
   .scholarly-page [data-document-reader] .scholarly-masthead { background-position: 56% 52%; }
-  .scholarly-page [data-document-reader] .scholarly-share::before { background-position: 56% 57%; }
+  .scholarly-page .scholarly-share { background-position: 40% 27%; }
 }
 
 @media (max-width: 42rem) {
   .scholarly-page [data-document-reader] .scholarly-masthead { background-position: 59% 53%; }
-  .scholarly-page [data-document-reader] .scholarly-share::before { background-position: 60% 57%; }
+  .scholarly-page .scholarly-share { background-position: 30% 30%; }
 }
