@@ -70,7 +70,9 @@ const publications = typeof publicationEntries === "undefined" ? [] : publicatio
 const collectionDefinitions = typeof publicationCollections === "undefined" ? [] : publicationCollections;
 const themeDefinitions = typeof publicationThemes === "undefined" ? {} : publicationThemes;
 const kinds = { essays: "essay", papers: "paper", project: "project", research: "research" };
-const entries = publications.filter((entry) => entry.kind === kinds[main.dataset.workspace] && !entry.fullDocument);
+const workspace = main.dataset.workspace;
+const entries = publications.filter((entry) => (entry.kind === kinds[workspace] && !entry.fullDocument) ||
+  entry.catalogueWorkspaces?.includes(workspace));
 const allEntriesById = new Map(publications.map((entry) => [entry.id, entry]));
 const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
 const collections = isEssays ? collectionDefinitions : [];
@@ -178,11 +180,8 @@ let currentReadingKey;
 let readingUrl;
 let aboutContent;
 let outgoingWorkspaceLink;
-const workspacePaths = new Set(["/", ...["index", "about", "cora-project", "foundational-papers", "research", "essays"]
-  .map((page) => new URL(`${page}.html`, location.href).pathname)]);
-const workspaceHandoff = "symbolic-intelligence:workspace-handoff";
 const entryPositions = new Map();
-let workspaceEntry = history.state?.workspace ?? startWorkspaceEntry(readWorkspaceHandoff());
+let workspaceEntry = history.state?.workspace ?? startWorkspaceEntry(siteNavigation.hasPrevious());
 
 function setupCataloguePane() {
   const grid = main.querySelector(".opening-grid");
@@ -330,19 +329,6 @@ function startWorkspaceEntry(canGoBack, pushUrl) {
   return entry;
 }
 
-function readWorkspaceHandoff() {
-  try {
-    const handoff = JSON.parse(sessionStorage.getItem(workspaceHandoff));
-    sessionStorage.removeItem(workspaceHandoff);
-    if (!handoff || handoff.destination !== location.href || !document.referrer) return false;
-    const referrer = new URL(document.referrer);
-    return referrer.origin === location.origin && referrer.pathname === handoff.from
-      && performance.getEntriesByType("navigation")[0]?.type === "navigate";
-  } catch {
-    return false;
-  }
-}
-
 function saveWorkspacePosition(link, persist = true) {
   const focused = link ?? document.activeElement.closest("a[href]");
   const position = {
@@ -441,18 +427,26 @@ function fullEssayAction(entry) {
   return action;
 }
 
-function renderProgrammeDocument(entry) {
-  const item = element("div");
+function documentLink(entry, label) {
+  const link = readingLink(label, entry.fullDocument);
+  link.dataset.researchDocument = entry.id;
+  return link;
+}
+
+function documentTime(value) {
   const date = element("time", new Intl.DateTimeFormat("en-US", {
     dateStyle: "long", timeZone: "UTC",
-  }).format(new Date(entry.date)));
-  date.dateTime = entry.date;
+  }).format(new Date(value)));
+  date.dateTime = value;
+  return date;
+}
+
+function renderProgrammeDocument(entry) {
+  const item = element("div");
   const details = element("p", `${entry.type} · `);
-  details.append(date);
+  details.append(documentTime(entry.date));
   const action = element("p", "", "reader-actions");
-  const link = readingLink(entry.readLabel ?? "Read Document", entry.fullDocument);
-  link.dataset.researchDocument = entry.id;
-  action.append(link);
+  action.append(documentLink(entry, entry.readLabel ?? "Read Document"));
   item.append(element("h3", entry.title), details, element("p", entry.summary, "publication-prose"), action);
   return item;
 }
@@ -463,11 +457,13 @@ function renderPublication(entry) {
   const metadata = element("dl", "", "publication-metadata");
   const pendingMetadata = entry.kind === "research" ? null : "Unavailable";
   const date = entry.publishedOn ? element("time", entry.publishedOn) : pendingMetadata;
+  const documentDate = entry.fullDocument && entry.date ? documentTime(entry.date) : null;
   if (entry.publishedOn) date.dateTime = entry.publishedOn;
   const status = [entry.type, entry.status].filter(Boolean).join(" · ");
   for (const [label, value] of [
-    ["Status", status], ["Author", entry.author ?? pendingMetadata],
-    ["Original publication date", date], ["Source", entry.source], ["Track", entry.track],
+    ["Status", entry.fullDocument ? entry.status : status], ["Document type", entry.fullDocument ? entry.type : null],
+    ["Author", entry.author ?? pendingMetadata],
+    ["Original publication date", date], ["Document date", documentDate], ["Source", entry.source], ["Track", entry.track],
   ]) {
     if (!value) continue;
     const detail = element("dd");
@@ -476,6 +472,11 @@ function renderPublication(entry) {
   }
   body.append(metadata);
   if (entry.fullEssay) body.append(fullEssayAction(entry));
+  if (entry.fullDocument) {
+    const action = element("p", "", "reader-actions");
+    action.append(documentLink(entry, entry.readLabel ?? "Read Document"));
+    body.append(action);
+  }
   if (entry.substackUrl) {
     const original = element("p");
     original.append(readingLink("Original publication on Substack", entry.substackUrl));
@@ -561,7 +562,8 @@ function renderCollectionFeatures(features) {
     for (const entry of orderBy ? featured.slice(0, 2) : featured) {
       selectedIds.add(entry.id);
       const label = entry.fullDocument ? `${entry.title} — ${entry.type}` : entry.title;
-      const link = readingLink(label, entry.fullEssay ?? entry.fullDocument ?? publicationRoute(entry));
+      const link = entry.fullDocument ? documentLink(entry, label)
+        : readingLink(label, entry.fullEssay ?? publicationRoute(entry));
       if (entry.fullEssay) link.dataset.fullEssay = entry.id;
       const heading = element("h3");
       heading.append(link);
@@ -750,7 +752,7 @@ function renderCatalogue({ id, entry, pathway, subject }) {
     const activeId = id === aboutId ? section.introId : id;
     for (const [itemId, title] of [primary, ...catalogue]) {
       const item = entriesById.get(itemId);
-      const details = item?.type ? `${item.type} · ${item.status}` : undefined;
+      const details = item?.type ? [item.type, item.status].filter(Boolean).join(" · ") : undefined;
       const page = introId === aboutId ? "index.html" : "";
       const href = page && itemId === section.introId ? page : `${page}#${itemId}`;
       rows.push(catalogueRow(title, href, itemId === activeId, item, details));
@@ -933,21 +935,14 @@ document.querySelector(".skip-link").addEventListener("click", (event) => {
 // In page-scroll mode the catalogue is below the reader. Reveal the reading
 // window on deliberate activation, without moving focus on history traversal.
 document.addEventListener("click", (event) => {
-  const link = event.target.closest("a[href]");
-  if (!link || link.origin !== location.origin || !workspacePaths.has(link.pathname) ||
-      link.target || link.hasAttribute("download") || event.defaultPrevented || event.button !== 0 ||
-      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = siteNavigation.plainLink(event);
+  if (!link || !siteNavigation.isPage(new URL(link.href))) return;
 
   const inlineAbout = isHome && introId !== aboutId && link.pathname.endsWith("/about.html")
     && !link.hasAttribute("data-about-page");
   if (link.pathname !== workspacePath && !inlineAbout) {
     outgoingWorkspaceLink = link;
     saveWorkspacePosition(outgoingWorkspaceLink);
-    try {
-      sessionStorage.setItem(workspaceHandoff, JSON.stringify({ destination: link.href, from: workspacePath }));
-    } catch {
-      // Ordinary navigation remains available when session storage is disabled.
-    }
     return;
   }
 

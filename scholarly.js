@@ -59,6 +59,20 @@ function scholarlyBibliographyRoute(contentsUrl, id) {
   return url.href;
 }
 
+function bindScholarlyDismissal(dialog, dismiss) {
+  dialog.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || !dialog.open) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) dismiss();
+  });
+  dialog.addEventListener("cancel", event => {
+    if (event.target !== dialog || event.defaultPrevented) return;
+    event.preventDefault();
+    dismiss();
+  });
+}
+
 function addScholarlyPanel(bar, label, afterClose) {
   const button = scholarlyElement("button", label);
   button.type = "button";
@@ -72,11 +86,14 @@ function addScholarlyPanel(bar, label, afterClose) {
   close.type = "button";
   close.autofocus = true;
   close.addEventListener("click", () => panel.close());
+  bindScholarlyDismissal(panel, () => panel.close());
   header.append(title, close);
   const content = scholarlyElement("div", "", "scholarly-overlay-content");
   panel.append(header, content);
-  function open(recordId) {
+  let opener;
+  function open(recordId, trigger = button) {
     if (bar.querySelector("dialog[open]")) return;
+    opener = trigger;
     panel.showModal();
     content.scrollTop = 0;
     if (recordId) {
@@ -90,7 +107,9 @@ function addScholarlyPanel(bar, label, afterClose) {
     }
   }
   panel.addEventListener("close", () => {
-    if (button.isConnected) button.focus({ preventScroll: true });
+    const returnTo = opener?.isConnected ? opener : button;
+    if (returnTo.isConnected) returnTo.focus({ preventScroll: true });
+    opener = undefined;
     afterClose?.();
   });
   button.addEventListener("click", () => open());
@@ -256,7 +275,7 @@ function renderScholarlySection(article) {
 
   const field = createScholarlyNotes(notes, passages, scholarlyReview.notes, scholarlyReview.references,
     readingPath ? scholarlyReferences(section.id) : [], id => scholarlyBibliographyRoute(contentsUrl, id), true);
-  sectionBody.append(header, content, sectionEnd);
+  sectionBody.append(header, content, createScholarlyBackToTop(article.closest(".essay-reader"), masthead), sectionEnd);
   const share = createScholarlyShare([
     ["composition", composition.title, "Complete composition", new URL(contentsUrl, location.href).href],
     ["section", sectionLabel, readingPath ? "Current reading section" : "Forthcoming",
@@ -268,14 +287,33 @@ function renderScholarlySection(article) {
 
 function separateScholarlyDirection(control) {
   const text = control.textContent.trim();
-  const back = text.startsWith("← ");
-  if (!back && !text.endsWith(" →")) return;
+  const leading = text.startsWith("← ") || text.startsWith("↑ ");
+  if (!leading && !text.endsWith(" →")) return;
 
-  const arrow = scholarlyElement("span", back ? "←" : "→");
+  const arrow = scholarlyElement("span", leading ? text[0] : "→");
   arrow.setAttribute("aria-hidden", "true");
-  const label = scholarlyElement("span", back ? text.slice(2) : text.slice(0, -2), "scholarly-nav-label");
+  const label = scholarlyElement("span", leading ? text.slice(2) : text.slice(0, -2), "scholarly-nav-label");
   control.classList.add("scholarly-directional");
-  control.replaceChildren(...(back ? [arrow, " ", label] : [label, " ", arrow]));
+  control.replaceChildren(...(leading ? [arrow, " ", label] : [label, " ", arrow]));
+}
+
+function createScholarlyBackToTop(reader, masthead) {
+  const button = scholarlyElement("button", "↑ Back to top", "scholarly-back-to-top");
+  const title = masthead.querySelector(".scholarly-masthead-title");
+  button.type = "button";
+  title.tabIndex = -1;
+  separateScholarlyDirection(button);
+  button.addEventListener("click", event => {
+    const keyboard = event.detail === 0;
+    if (keyboard) {
+      title.dataset.backToTopFocus = "";
+      title.addEventListener("blur", () => { delete title.dataset.backToTopFocus; }, { once: true });
+    }
+    title.focus({ preventScroll: true });
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    reader.scrollTo({ top: 0, behavior: keyboard || reducedMotion ? "instant" : "smooth" });
+  });
+  return button;
 }
 
 function createScholarlyMasthead(title, subtitle, byline, navigation, artwork) {
@@ -451,18 +489,9 @@ function enableScholarlyAnchors(article, signal) {
   }
 }
 
-function scholarlyActionIcon(control, label, pathData) {
-  control.className = "scholarly-share-icon";
+function scholarlyActionIcon(control, label, icon) {
+  control.classList.add("scholarly-share-icon", `scholarly-share-icon--${icon}`);
   control.setAttribute("aria-label", label);
-  control.title = label;
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  const path = document.createElementNS(svg.namespaceURI, "path");
-  path.setAttribute("d", pathData);
-  svg.append(path);
-  control.append(svg);
 }
 
 function scholarlyShareDestinations(title, url, status) {
@@ -525,7 +554,7 @@ function createScholarlyShare(shareRows, links = [], notice) {
     const actions = scholarlyElement("div", "", "scholarly-share-actions");
     const share = scholarlyElement("button");
     share.type = "button";
-    scholarlyActionIcon(share, `Share ${kind}`, "M12 15V3m-4 4 4-4 4 4M8 10H5v10h14V10h-3");
+    scholarlyActionIcon(share, `Share ${kind}`, "share");
     share.disabled = !url;
     const destinations = scholarlyElement("div", "", "scholarly-share-options");
     destinations.id = `scholarly-share-${kind}-destinations`;
@@ -559,8 +588,7 @@ function createScholarlyShare(shareRows, links = [], notice) {
     const copy = scholarlyElement("button");
     copy.type = "button";
     copy.disabled = !url;
-    scholarlyActionIcon(copy, `Copy link to ${kind}`,
-      "M9.5 7.5 12 5a4 4 0 0 1 5.7 5.7l-2.5 2.5m-.7 3.3L12 19a4 4 0 0 1-5.7-5.7l2.5-2.5m.2 3.7 6-6");
+    scholarlyActionIcon(copy, `Copy link to ${kind}`, "copy");
     copy.addEventListener("click", () => {
       status.textContent = "";
       return scholarlyCopy(url, `Copied ${kind} link.`, status, fallback);

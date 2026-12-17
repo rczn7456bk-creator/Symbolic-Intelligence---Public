@@ -539,6 +539,8 @@ const publicationEntries = [
     title: "Relation, Dimensionality, and the Constitution of Space",
     date: "2026-12-07",
     programmeIds: ["relation-dimensionality-and-the-constitution-of-space"],
+    catalogueWorkspaces: ["papers"],
+    canonicalUrl: "https://symbolicintelligence.net/research/relation-dimensionality-and-the-constitution-of-space.html",
     fullDocument: "research/relation-dimensionality-and-the-constitution-of-space.html",
     readLabel: "Read Foundational Document",
     collections: [],

@@ -15,16 +15,19 @@ function validateScholarlyDocument(record, canonicalUrl) {
   if (!shape(record, ["version", "identity", "content", "assets", "scholarly", "publication"]) ||
       record.version !== 1) return false;
   const { identity, content, assets, scholarly, publication } = record;
+  const research = identity?.type === "research-statement";
   if (!shape(identity, ["id", "type", "title", "subtitle", "author", "canonicalUrl", "collections"]) ||
-      !id(identity.id) || !["essay", "foundational-paper", "scholarly-publication", "composition"].includes(identity.type) ||
-      !text(identity.title) || !text(identity.author) || (identity.subtitle != null && !text(identity.subtitle)) ||
+      !id(identity.id) || !["essay", "foundational-paper", "research-statement", "scholarly-publication", "composition"].includes(identity.type) ||
+      !text(identity.title) || ((!research || identity.author != null) && !text(identity.author)) ||
+      (identity.subtitle != null && !text(identity.subtitle)) ||
       !https(identity.canonicalUrl) || identity.canonicalUrl !== canonicalUrl ||
       !Array.isArray(identity.collections) || !identity.collections.every(id) ||
       !shape(assets, ["headerArtwork", "collectionArtwork"]) ||
       Object.values(assets).some(url => !https(url)) ||
-      !shape(publication, ["status", "originalDate", "editionDate", "history"]) ||
+      !shape(publication, ["status", "originalDate", "documentDate", "editionDate", "history"]) ||
       !["published", "developmental"].includes(publication.status) ||
       (publication.originalDate != null && !date(publication.originalDate)) ||
+      (research ? !date(publication.documentDate) || publication.originalDate != null : publication.documentDate != null) ||
       (publication.editionDate != null && !date(publication.editionDate)) ||
       !Array.isArray(publication.history) || !publication.history.every(item =>
         shape(item, ["label", "url", "date"]) && text(item.label) && https(item.url) &&
@@ -37,7 +40,7 @@ function validateScholarlyDocument(record, canonicalUrl) {
           id(section.id) && text(section.title) && (section.ordinal == null || text(section.ordinal)) &&
           (section.status === "published" ? https(section.canonicalUrl) && id(section.bodyId)
             : section.status === "forthcoming" && section.canonicalUrl == null && section.bodyId == null))) return false;
-  } else if (publication.status !== "published" || !shape(content, ["bodyId"]) || !id(content.bodyId)) {
+  } else if ((!research && publication.status !== "published") || !shape(content, ["bodyId"]) || !id(content.bodyId)) {
     return false;
   }
   const { notes = {}, references = {}, citations = [], relatedWorks = [] } = scholarly;
@@ -76,11 +79,14 @@ function enhanceScholarlyDocument(article, reader, canonical, returnControl, sig
   const byline = header?.querySelector(".essay-reader__byline");
   const date = byline?.querySelector("time");
   const footer = article.querySelector(".essay-reader__footer");
+  const research = identity.type === "research-statement";
+  const sourceDate = research ? publication.documentDate : publication.originalDate;
   if (body?.id !== content.bodyId || !footer || !returnControl || !byline ||
       (article.dataset.essayId ?? article.dataset.researchId) !== identity.id ||
       title?.textContent.trim() !== identity.title || (subtitle?.textContent.trim() ?? null) !== (identity.subtitle ?? null) ||
-      !byline.textContent.trim().startsWith(identity.author) ||
-      (date?.getAttribute("datetime") ?? null) !== (publication.originalDate ?? null)) return false;
+      (identity.author ? !byline.textContent.trim().startsWith(identity.author)
+        : byline.textContent.trim() !== date?.textContent.trim()) ||
+      (date?.getAttribute("datetime") ?? null) !== (sourceDate ?? null)) return false;
 
   const { notes = {}, references = {}, citations = [], relatedWorks = [] } = scholarly;
   const markers = [...body.querySelectorAll("a[data-scholarly-note]")];
@@ -101,7 +107,10 @@ function enhanceScholarlyDocument(article, reader, canonical, returnControl, sig
   separateScholarlyDirection(returnControl);
   navigation.append(returnControl);
   const published = scholarlyElement("p", identity.author, "scholarly-byline");
-  if (date) published.append(" · ", date.cloneNode(true));
+  if (date) {
+    if (identity.author) published.append(" · ");
+    published.append(date.cloneNode(true));
+  }
   if (publication.editionDate) {
     const editionDate = scholarlyElement("time", publication.editionDate.slice(0, 10));
     editionDate.dateTime = publication.editionDate;
@@ -114,7 +123,10 @@ function enhanceScholarlyDocument(article, reader, canonical, returnControl, sig
   const bar = scholarlyElement("div", "", "scholarly-utilities");
   const details = addScholarlyPanel(bar, "Details").content;
   details.append(scholarlyMetadata([
-    ["Author", identity.author], ["Collection", header.querySelector(".essay-reader__label")?.textContent], ["Status", "Published"], ["Original publication", date?.cloneNode(true)],
+    ["Author", identity.author],
+    [research ? "Document type" : "Collection", header.querySelector(".essay-reader__label")?.textContent],
+    ["Status", publication.status === "developmental" ? "In development" : "Published"],
+    [research ? "Document date" : "Original publication", date?.cloneNode(true)],
     ["Edition date", publication.editionDate],
   ]));
   if (publication.history.length) {
@@ -147,6 +159,7 @@ function enhanceScholarlyDocument(article, reader, canonical, returnControl, sig
     }
     shell.append(scholarlyElement("h2", "Related works"), related);
   }
+  shell.append(createScholarlyBackToTop(reader, masthead));
 
   const noteIds = [...passages.keys()];
   for (const marker of markers) {
@@ -170,8 +183,7 @@ function enhanceScholarlyDocument(article, reader, canonical, returnControl, sig
       const link = event.target.closest('.scholarly-field a[href^="#bibliography-"]');
       if (!link || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
-      bibliography.panel.addEventListener("close", () => link.focus({ preventScroll: true }), { once: true });
-      bibliography.open(link.hash.slice("#bibliography-".length));
+      bibliography.open(link.hash.slice("#bibliography-".length), link);
     });
   }
   if (noteIds.length || referenceIds.length) enableScholarlyAnchors(article, signal);

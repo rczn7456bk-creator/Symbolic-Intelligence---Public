@@ -3,6 +3,16 @@ if (standalone) {
   const canonical = document.querySelector('link[rel="canonical"]').href;
   const article = standalone.querySelector(".essay-reader__article");
   const returnControl = standalone.querySelector(".essay-reader__return");
+  if (siteNavigation.hasPrevious()) {
+    const arrow = returnControl.querySelector("[aria-hidden=true]");
+    if (arrow) returnControl.replaceChildren(arrow, " Return to previous page");
+    else returnControl.textContent = "Return to previous page";
+  }
+  returnControl.addEventListener("click", event => {
+    if (!siteNavigation.plainLink(event) || !siteNavigation.hasPrevious()) return;
+    event.preventDefault();
+    history.back();
+  });
   if (typeof enhanceScholarlyDocument === "function" && enhanceScholarlyDocument(article, standalone, canonical, returnControl)) {
     standalone.querySelector(".essay-reader__toolbar").hidden = true;
   } else {
@@ -38,7 +48,6 @@ function enableCopyLink(reader, canonicalUrl, label) {
 function enableCatalogueReader() {
   const catalogue = document.querySelector("[data-workspace]");
   const research = catalogue.dataset.workspace === "research";
-  const label = research ? "Document" : "Essay";
   const returnLabel = research ? "Return to Research Programme" : "Return to catalogue";
   const dialog = document.createElement("dialog");
   dialog.className = "essay-reader";
@@ -82,7 +91,8 @@ function enableCatalogueReader() {
     keyboardReturn = event.detail === 0 && !event.pointerType;
     const id = link.dataset.fullEssay ?? link.dataset.researchDocument;
     const initialFocus = keyboardReturn ? "keyboard" : "pointer";
-    history.pushState({ immersiveEssay: id, initialFocus }, "", link.href);
+    const immersiveKind = link.hasAttribute("data-research-document") ? "document" : "essay";
+    history.pushState({ immersiveEssay: id, immersiveKind, initialFocus }, "", link.href);
     openReader(id, initialFocus);
   });
 
@@ -90,8 +100,12 @@ function enableCatalogueReader() {
     keyboardReturn = event.detail === 0 && !event.pointerType;
     requestClose();
   });
-  dialog.addEventListener("cancel", event => {
-    event.preventDefault();
+  bindScholarlyDismissal(dialog, () => {
+    const panel = dialog.querySelector(".scholarly-overlay[open]");
+    if (panel) {
+      panel.close();
+      return;
+    }
     keyboardReturn = true;
     requestClose();
   });
@@ -153,6 +167,7 @@ function enableCatalogueReader() {
 
   async function openReader(id, initialFocus = "pointer") {
     const essayUrl = location.href;
+    const label = history.state?.immersiveKind === "document" ? "Document" : "Essay";
     catalogueState = {
       title: document.title, x: window.scrollX, y: window.scrollY,
       offsets: Array.from(catalogue.querySelectorAll(".workspace-scroll"), (element) => [element, element.scrollTop]),
@@ -185,6 +200,8 @@ function enableCatalogueReader() {
       }
       const focusHeading = document.activeElement === returnButton;
       const imported = document.importNode(article, true);
+      // The dialog already takes its accessible name from the essay heading.
+      imported.removeAttribute("aria-labelledby");
       documentSlot.replaceChildren(imported);
       if (typeof enhanceScholarlyDocument === "function" &&
           enhanceScholarlyDocument(imported, dialog, canonical, returnButton, request.signal)) {

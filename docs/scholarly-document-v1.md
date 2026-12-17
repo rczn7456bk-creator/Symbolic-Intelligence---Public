@@ -7,13 +7,13 @@ The static HTML page owns the document’s public route and semantic manuscript.
 | Field | Contents |
 | --- | --- |
 | `version` | Integer `1`. An unknown version leaves the existing HTML reader available. |
-| `identity` | Stable lowercase `id`, document `type`, `title`, optional `subtitle`, `author`, `canonicalUrl`, and `collections` as stable catalogue IDs. Types are `essay`, `foundational-paper`, `scholarly-publication`, and `composition`. |
+| `identity` | Stable lowercase `id`, document `type`, `title`, optional `subtitle`, `author`, `canonicalUrl`, and `collections` as stable catalogue IDs. Types are `essay`, `foundational-paper`, `research-statement`, `scholarly-publication`, and `composition`. Omit the author of a research statement when the public source has a date-only byline. |
 | `content` | A standalone `bodyId` binds to the existing semantic manuscript container. A composition uses ordered `sections` with stable `id`, `title`, optional `ordinal`, and `status`. A published section supplies a `canonicalUrl` and `bodyId`. A forthcoming section carries its outline identity only. |
 | `assets` | Optional `headerArtwork` and `collectionArtwork` HTTPS URLs, in priority order. The shared stylesheet supplies the universal atmospheric background when neither URL is present. Article figures and their captions remain in the manuscript. |
 | `scholarly` | Optional `notes`, `references`, `citations`, and `relatedWorks`. Empty collections omit the corresponding standalone UI. |
-| `publication` | `status`, optional ISO `originalDate` and `editionDate`, and `history` as an ordered list of public `label`, `url` and optional `date` records. Standalone records require `published` status. A composition can be `developmental` or `published`. |
+| `publication` | `status`, optional ISO `originalDate` and `editionDate`, and `history` as an ordered list of public `label`, `url` and optional `date` records. A publicly accessible research statement requires `documentDate` in place of `originalDate` and may be `developmental` or `published`. Other standalone records require `published` status. A composition can be `developmental` or `published`. |
 
-Use HTTPS for public identity, image, history and source URLs. Omit unknown dates and subtitles. Keep collection membership, navigation and canonical URLs in the existing catalogue. The reader checks the static page against the record’s ID, canonical URL, headline, subtitle, author and original timestamp. The catalogue overlay restores the previous collection and opener through its existing history handling. Direct entry uses the static Return to catalogue link.
+Use HTTPS for public identity, image, history and source URLs. Omit unknown dates and subtitles. The catalogue can offer multiple workspace entry points to one canonical document. Research programme membership and workspace listing belong to the catalogue. The reader checks the static page against the record’s ID, canonical URL, headline, subtitle, author and date. An immersive reader returns to its opener. A direct reader returns to a verified previous site entry when available, with its static Return destination as the fallback.
 
 ## Persistent scholarly links
 
