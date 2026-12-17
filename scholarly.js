@@ -297,9 +297,63 @@ function separateScholarlyDirection(control) {
   control.replaceChildren(...(leading ? [arrow, " ", label] : [label, " ", arrow]));
 }
 
+const scholarlyBackToTopWheelGuards = new WeakMap();
+
+function scholarlyBackToTopWheelGuard(reader) {
+  const existing = scholarlyBackToTopWheelGuards.get(reader);
+  if (existing) return existing;
+
+  const ordinaryQuietPeriod = 120;
+  const largeWheelQuietPeriod = 300;
+  let quietPeriod = ordinaryQuietPeriod;
+  let lastDownwardWheel = -Infinity;
+  let previousOverflow = "";
+  let quietTimer;
+  let limitTimer;
+
+  function release() {
+    if (limitTimer === undefined) return;
+    clearTimeout(quietTimer);
+    clearTimeout(limitTimer);
+    limitTimer = undefined;
+    reader.style.overflowY = previousOverflow;
+  }
+  function waitForQuiet() {
+    clearTimeout(quietTimer);
+    quietTimer = setTimeout(release, quietPeriod);
+  }
+  reader.addEventListener("wheel", event => {
+    if (event.ctrlKey || event.deltaY <= 0 || Math.abs(event.deltaX) > event.deltaY) {
+      release();
+      lastDownwardWheel = -Infinity;
+      return;
+    }
+    lastDownwardWheel = performance.now();
+    // Fast wheel bursts can deliver large pixel deltas with longer gaps between events.
+    quietPeriod = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL && event.deltaY >= 700
+      ? largeWheelQuietPeriod : ordinaryQuietPeriod;
+    if (limitTimer !== undefined) waitForQuiet();
+  }, { passive: true, capture: true });
+  reader.addEventListener("pointerdown", release, true);
+  reader.addEventListener("keydown", release, true);
+  reader.addEventListener("close", release);
+
+  function suspendActiveWheelBurst() {
+    if (performance.now() - lastDownwardWheel >= quietPeriod || limitTimer !== undefined) return;
+    // Keep the instant jump programmatically scrollable while the current wheel stream drains.
+    previousOverflow = reader.style.overflowY;
+    reader.style.overflowY = "hidden";
+    limitTimer = setTimeout(release, 5000);
+    waitForQuiet();
+  }
+  scholarlyBackToTopWheelGuards.set(reader, suspendActiveWheelBurst);
+  return suspendActiveWheelBurst;
+}
+
 function createScholarlyBackToTop(reader, masthead) {
   const button = scholarlyElement("button", "↑ Back to top", "scholarly-back-to-top");
   const title = masthead.querySelector(".scholarly-masthead-title");
+  const suspendActiveWheelBurst = scholarlyBackToTopWheelGuard(reader);
   button.type = "button";
   title.tabIndex = -1;
   separateScholarlyDirection(button);
@@ -308,10 +362,11 @@ function createScholarlyBackToTop(reader, masthead) {
     if (keyboard) {
       title.dataset.backToTopFocus = "";
       title.addEventListener("blur", () => { delete title.dataset.backToTopFocus; }, { once: true });
+    } else {
+      suspendActiveWheelBurst();
     }
     title.focus({ preventScroll: true });
-    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    reader.scrollTo({ top: 0, behavior: keyboard || reducedMotion ? "instant" : "smooth" });
+    reader.scrollTo({ top: 0, behavior: "instant" });
   });
   return button;
 }
